@@ -25,9 +25,13 @@ fn label(kind: &str) -> String {
     format!("LinkCtrl {kind}")
 }
 
+/// How long to wait for the keyring service before going on without it (a keyring that never
+/// answers must not keep the window from opening).
+const KEYRING_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+
 async fn keyring() -> Option<oo7::Keyring> {
-    let kr = oo7::Keyring::new().await.ok()?;
-    let _ = kr.unlock().await;
+    let kr = tokio::time::timeout(KEYRING_WAIT, oo7::Keyring::new()).await.ok()?.ok()?;
+    let _ = tokio::time::timeout(KEYRING_WAIT, kr.unlock()).await;
     Some(kr)
 }
 
@@ -51,27 +55,32 @@ pub fn get(kind: &'static str, create: bool) -> Option<[u8; 32]> {
         return Some(k);
     }
     let key = block(async move {
-        let kr = keyring().await?;
-        if let Ok(items) = kr.search_items(&attrs(kind)).await {
-            if let Some(item) = items.first() {
-                if let Ok(s) = item.secret().await {
-                    let b = base64::engine::general_purpose::STANDARD.decode(s.as_bytes()).ok()?;
-                    if b.len() == 32 {
-                        let mut k = [0u8; 32];
-                        k.copy_from_slice(&b);
-                        return Some(k);
+        tokio::time::timeout(KEYRING_WAIT * 2, async move {
+            let kr = keyring().await?;
+            if let Ok(items) = kr.search_items(&attrs(kind)).await {
+                if let Some(item) = items.first() {
+                    if let Ok(s) = item.secret().await {
+                        let b = base64::engine::general_purpose::STANDARD.decode(s.as_bytes()).ok()?;
+                        if b.len() == 32 {
+                            let mut k = [0u8; 32];
+                            k.copy_from_slice(&b);
+                            return Some(k);
+                        }
                     }
                 }
             }
-        }
-        if !create {
-            return None;
-        }
-        let mut k = [0u8; 32];
-        rand::thread_rng().fill_bytes(&mut k);
-        let v = base64::engine::general_purpose::STANDARD.encode(k);
-        kr.create_item(&label(kind), &attrs(kind), v.into_bytes(), true).await.ok()?;
-        Some(k)
+            if !create {
+                return None;
+            }
+            let mut k = [0u8; 32];
+            rand::thread_rng().fill_bytes(&mut k);
+            let v = base64::engine::general_purpose::STANDARD.encode(k);
+            kr.create_item(&label(kind), &attrs(kind), v.into_bytes(), true).await.ok()?;
+            Some(k)
+        })
+        .await
+        .ok()
+        .flatten()
     })?;
     if let Ok(mut c) = CACHE.lock() {
         c.get_or_insert_with(HashMap::new).insert(kind, key);

@@ -325,7 +325,7 @@ mod tests {
     /// LINKCTRL_TEST_CERT=cert.pem LINKCTRL_TEST_SSH_KEY="ssh-… AAAA…": the same key as ssh-keygen -y gives.
     #[test]
     fn openssh_key_matches_ssh_keygen() {
-        let (Ok(pem), Ok(want)) = (std::env::var("LINKCTRL_TEST_CERT"), std::env::var("LINKCTRL_TEST_SSH_KEY")) else { return };
+        let (Ok(pem), Ok(want)) = (hook!("LINKCTRL_TEST_CERT"), hook!("LINKCTRL_TEST_SSH_KEY")) else { return };
         use base64::Engine;
         let text = std::fs::read_to_string(pem).unwrap();
         let b64: String = text.lines().filter(|l| !l.starts_with("-----")).collect();

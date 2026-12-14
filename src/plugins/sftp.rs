@@ -18,7 +18,7 @@ use crate::ui::window::Window;
 /// ~/.ssh/authorized_keys. Test instances use only LINKCTRL_TEST_AUTHORIZED_KEYS.
 fn authorized_keys() -> Option<PathBuf> {
     if crate::test_mode() {
-        return std::env::var_os("LINKCTRL_TEST_AUTHORIZED_KEYS").map(PathBuf::from);
+        return hook_os!("LINKCTRL_TEST_AUTHORIZED_KEYS").map(PathBuf::from);
     }
     Some(glib::home_dir().join(".ssh/authorized_keys"))
 }

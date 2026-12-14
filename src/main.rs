@@ -5,10 +5,43 @@
 //!   linkctrl --share FILE…       send files to a paired device (also from "Open with" and share menus)
 //!   linkctrl --page NAME         open a screen: touchpad, presenter, remote, settings
 //!   linkctrl --background        start at login without a window and stay connected
-//!   linkctrl --headless          test instances only: the engine driven from stdin
+//!   linkctrl --headless          test builds (`testhooks` feature) only: the engine driven from stdin
+
+
+/// Test and measuring hooks (environment variables) exist only in builds with the `testhooks`
+/// feature; in a normal build they read as unset and their names aren't in the program.
+#[cfg(feature = "testhooks")]
+macro_rules! hook {
+    ($n:expr) => {
+        std::env::var($n)
+    };
+}
+#[cfg(not(feature = "testhooks"))]
+macro_rules! hook {
+    ($n:expr) => {{
+        let _ = &$n;
+        Err::<String, std::env::VarError>(std::env::VarError::NotPresent)
+    }};
+}
+#[cfg(feature = "testhooks")]
+#[allow(unused_macros)]
+macro_rules! hook_os {
+    ($n:expr) => {
+        std::env::var_os($n)
+    };
+}
+#[cfg(not(feature = "testhooks"))]
+#[allow(unused_macros)]
+macro_rules! hook_os {
+    ($n:expr) => {{
+        let _ = &$n;
+        None::<std::ffi::OsString>
+    }};
+}
 
 mod app;
 mod data;
+#[cfg(feature = "testhooks")]
 mod headless;
 mod i18n;
 mod net;
@@ -16,6 +49,15 @@ mod plugins;
 mod rt;
 mod theme;
 mod ui;
+
+// blurbar.rs logs with tracing::info!/warn!. This app has no tracing crate: `tracing` is the app
+// itself; warnings go to stderr, info is dropped.
+extern crate self as tracing;
+#[macro_export]
+macro_rules! info { ($($t:tt)*) => { { let _ = format_args!($($t)*); } } }
+#[macro_export]
+macro_rules! warn { ($($t:tt)*) => { eprintln!($($t)*) } }
+
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -28,9 +70,25 @@ static BACKGROUND: AtomicBool = AtomicBool::new(false);
 /// folder (linkctrl-test), ports and name (LINKCTRL_TEST_UDP_PORT, _PEER_UDP_PORT, _TCP_PORT,
 /// _PAYLOAD_PORT, _TARGETS, _NAME), bound to 127.0.0.1 unless LINKCTRL_TEST_NETNS=1. It never talks
 /// to the LinkCtrl you use, to your network or to your real messages and contacts.
+/// This program's path for the autostart entry and "Open with". While a new version is being
+/// installed over a running one, Linux reports the old file as "… (deleted)": then the installed
+/// copy (~/.local/bin/linkctrl) is the one to start.
+pub fn stable_exe() -> String {
+    let own = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
+    let own = own.trim_end_matches(" (deleted)").to_string();
+    if !own.is_empty() && std::path::Path::new(&own).is_file() {
+        return own;
+    }
+    let installed = glib::home_dir().join(".local/bin/linkctrl");
+    if installed.is_file() { installed.display().to_string() } else { "linkctrl".into() }
+}
+
 pub fn test_mode() -> bool {
+    if !cfg!(feature = "testhooks") {
+        return false;
+    }
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var_os("LINKCTRL_TEST").is_some())
+    *T.get_or_init(|| hook_os!("LINKCTRL_TEST").is_some())
 }
 
 /// The application ID (also the keyring items' "application" attribute).
@@ -122,6 +180,7 @@ fn startup(app: &adw::Application) {
         }
     });
     plugins::start(&win);
+    #[cfg(feature = "testhooks")]
     ui::testhooks::start();
     // A new network (Wi-Fi joined, hotspot): announce again. No timers otherwise.
     let monitor = gio::NetworkMonitor::default();
@@ -186,7 +245,7 @@ fn activate(_app: &adw::Application) {
     }
     w.present();
     // For checking screens on a device: LINKCTRL_PAGE=device:ID|touchpad:ID|presenter:ID|you|…
-    if let Ok(p) = std::env::var("LINKCTRL_PAGE") {
+    if let Ok(p) = hook!("LINKCTRL_PAGE") {
         let w = w.clone();
         glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || ui::open_target(&w, &p));
     }
@@ -194,6 +253,7 @@ fn activate(_app: &adw::Application) {
 
 fn main() -> glib::ExitCode {
     let mut args: Vec<String> = std::env::args().collect();
+    #[cfg(feature = "testhooks")]
     if let Some(i) = args.iter().position(|a| a == "--headless") {
         std::process::exit(headless::run(&args[i + 1..]));
     }

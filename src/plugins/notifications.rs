@@ -177,7 +177,7 @@ fn parse(msg: &gio::DBusMessage) -> Option<Seen> {
 }
 
 pub fn start(_win: &Window) {
-    if std::env::var_os("LINKCTRL_TEST_NO_MONITOR").is_some() {
+    if hook_os!("LINKCTRL_TEST_NO_MONITOR").is_some() {
         return;
     }
     let Some(addr) = gio::dbus_address_get_for_bus_sync(gio::BusType::Session, gio::Cancellable::NONE).ok() else { return };

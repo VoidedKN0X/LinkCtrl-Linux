@@ -321,7 +321,7 @@ pub fn engine_config(p: &Prefs) -> net::Config {
         allow_loopback: false,
     };
     if crate::test_mode() {
-        let netns = std::env::var_os("LINKCTRL_TEST_NETNS").is_some();
+        let netns = hook_os!("LINKCTRL_TEST_NETNS").is_some();
         c.bind = if netns { Ipv4Addr::UNSPECIFIED } else { Ipv4Addr::LOCALHOST };
         c.broadcast = netns;
         c.allow_loopback = true;
@@ -331,11 +331,11 @@ pub fn engine_config(p: &Prefs) -> net::Config {
         c.tcp_ports = (tcp, tcp);
         let pay = env_u16("LINKCTRL_TEST_PAYLOAD_PORT").unwrap_or(1760);
         c.payload_ports = (pay, pay.saturating_add(3));
-        c.targets = std::env::var("LINKCTRL_TEST_TARGETS").unwrap_or_else(|_| "127.0.0.1".into()).split(',').filter_map(|s| s.trim().parse().ok()).collect();
-        if let Ok(n) = std::env::var("LINKCTRL_TEST_NAME") {
+        c.targets = hook!("LINKCTRL_TEST_TARGETS").unwrap_or_else(|_| "127.0.0.1".into()).split(',').filter_map(|s| s.trim().parse().ok()).collect();
+        if let Ok(n) = hook!("LINKCTRL_TEST_NAME") {
             c.name = n;
         }
-        if let Ok(d) = std::env::var("LINKCTRL_TEST_DOWNLOADS") {
+        if let Ok(d) = hook!("LINKCTRL_TEST_DOWNLOADS") {
             c.download_dir = PathBuf::from(d);
         }
     }
@@ -349,7 +349,7 @@ pub fn set_autostart(on: bool) {
         let _ = std::fs::remove_file(file);
         return;
     }
-    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "linkctrl".into());
+    let exe = crate::stable_exe();
     let _ = std::fs::create_dir_all(&dir);
     let _ = std::fs::write(
         file,

@@ -29,7 +29,7 @@ thread_local! {
 /// Chatty's database. Test instances read only the one LINKCTRL_TEST_CHATTY_DB names.
 pub fn db_path() -> Option<PathBuf> {
     if crate::test_mode() {
-        return std::env::var_os("LINKCTRL_TEST_CHATTY_DB").map(PathBuf::from);
+        return hook_os!("LINKCTRL_TEST_CHATTY_DB").map(PathBuf::from);
     }
     let p = glib::home_dir().join(".purple/chatty/db/chatty-history.db");
     p.exists().then_some(p)

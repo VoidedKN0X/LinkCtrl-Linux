@@ -336,5 +336,7 @@
  "{n} command": "{n} commande",
  "{n} commands": "{n} commandes",
  "{n} device connected": "{n} appareil connecté",
- "{n} devices connected": "{n} appareils connectés"
+ "{n} devices connected": "{n} appareils connectés",
+"Run in the background": "Fonctionner en arrière-plan",
+"Keeps paired devices connected while LinkCtrl is closed and starts it at login; it only wakes up when something arrives. Off: devices connect only while it's open.": "Garde les appareils associés connectés quand LinkCtrl est fermé et le lance à la connexion ; il ne se réveille que lorsque quelque chose arrive. Désactivé : les appareils ne se connectent que lorsqu'il est ouvert."
 }

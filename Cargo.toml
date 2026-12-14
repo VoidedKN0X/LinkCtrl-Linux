@@ -40,3 +40,7 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[features]
+# Test and measuring hooks (environment variables) for development; never in a release.
+testhooks = []

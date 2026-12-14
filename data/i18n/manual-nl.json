@@ -333,5 +333,7 @@
  "{n} command": "{n} commando",
  "{n} commands": "{n} commando's",
  "{n} device connected": "{n} apparaat verbonden",
- "{n} devices connected": "{n} apparaten verbonden"
+ "{n} devices connected": "{n} apparaten verbonden",
+"Run in the background": "Op de achtergrond draaien",
+"Keeps paired devices connected while LinkCtrl is closed and starts it at login; it only wakes up when something arrives. Off: devices connect only while it's open.": "Houdt gekoppelde apparaten verbonden terwijl LinkCtrl gesloten is en start het bij het aanmelden; het wordt alleen wakker als er iets binnenkomt. Uit: apparaten verbinden alleen terwijl het open is."
 }

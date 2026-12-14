@@ -263,3 +263,23 @@ pub async fn share(e: Arc<Engine>, device: String, batch: String, files: Vec<Pat
     }
     e.transfers_cancel.lock().unwrap().remove(&batch);
 }
+
+#[cfg(test)]
+mod name_tests {
+    use super::unique_path;
+
+    /// File names from another device can't leave the download folder or hide as dot files.
+    #[test]
+    fn hostile_names_stay_in_the_folder() {
+        let dir = std::env::temp_dir().join(format!("linkctrl-names-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for n in ["../../.bashrc", "/etc/passwd", "..", ".", "", "a\0b", "....hidden", " ", "日本語 🙂.txt", "x/../../y"] {
+            let p = unique_path(&dir, n);
+            assert_eq!(p.parent(), Some(dir.as_path()), "{n:?} -> {p:?}");
+            assert!(!p.file_name().unwrap().to_string_lossy().starts_with('.'), "{n:?} -> {p:?}");
+        }
+        std::fs::write(dir.join("a.txt"), b"x").unwrap();
+        assert_eq!(unique_path(&dir, "a.txt"), dir.join("a (1).txt"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

@@ -298,7 +298,7 @@ pub fn set_hold(app: &adw::Application, on: bool) {
 fn background_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
     let g = group(Some(t("Background")), None);
     let w = win.clone();
-    g.add(&switch_row(t("Stay connected in the background"), Some(t("Keep paired devices connected with the window closed, and start at login. LinkCtrl only wakes up when something arrives")), Some("network-transmit-receive-symbolic"), p.background, move |on| {
+    g.add(&switch_row(t("Run in the background"), Some(t("Keeps paired devices connected while LinkCtrl is closed and starts it at login; it only wakes up when something arrives. Off: devices connect only while it's open.")), Some("network-transmit-receive-symbolic"), p.background, move |on| {
         prefs::update(|p| p.background = on);
         set_hold(w.app(), on);
     }));

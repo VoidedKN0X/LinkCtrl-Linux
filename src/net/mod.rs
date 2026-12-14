@@ -112,6 +112,7 @@ pub struct Transfer {
     pub device: String,
     pub incoming: bool,
     pub name: String,
+    #[cfg_attr(not(feature = "testhooks"), allow(dead_code))]
     pub size: i64,
     pub done: u64,
     pub state: TransferState,
@@ -371,6 +372,7 @@ impl Engine {
     }
 
     /// Everyone connected now: (details, pairing state).
+    #[cfg(feature = "testhooks")]
     pub fn devices(&self) -> Vec<(DeviceInfo, PairState)> {
         self.peers.lock().unwrap().values().map(|p| (p.info.clone(), p.pair)).collect()
     }

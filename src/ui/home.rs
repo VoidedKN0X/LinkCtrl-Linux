@@ -102,10 +102,33 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let bar = tab_bar(&stack, &[("devices", t("Devices"), "phone-symbolic"), ("remote", t("Remote"), "multimedia-player-symbolic"), ("settings", t("Settings"), "emblem-system-symbolic")]);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
-    overlay.add_overlay(&bar);
+    // It floats over the page with the page blurred behind it (blurbar.rs, Android's bar blur).
+    let bar_blur = crate::ui::blurbar::BlurBar::new(&bar, &stack, 999.0, false);
+    bar_blur.set_halign(gtk::Align::Center);
+    bar_blur.set_valign(gtk::Align::End);
+    overlay.add_overlay(&bar_blur);
+    // Nothing is focused when a tab opens, so no text field opens the keyboard by itself.
+    {
+        let unfocus = |st: &adw::ViewStack| {
+            if let Some(root) = st.root() {
+                root.set_focus(None::<&gtk::Widget>);
+            }
+        };
+        stack.connect_visible_child_notify(unfocus);
+        // After the window has picked its first focus.
+        stack.connect_map(move |st| {
+            let st = st.clone();
+            gtk::glib::idle_add_local_once(move || unfocus(&st));
+        });
+    }
+    // LINKCTRL_TEST_FRAMES=12: after 12 s, scrolls the visible list for 4 s and prints the frame times.
+    #[cfg(feature = "testhooks")]
+    if crate::test_mode() {
+        crate::ui::frametest::schedule(&stack, "LINKCTRL_TEST_FRAMES");
+    }
     STACK.with(|s| s.replace(Some(stack.clone())));
     // For checking screens on a device: LINKCTRL_TAB=devices|remote|settings.
-    if let Ok(t) = std::env::var("LINKCTRL_TAB") {
+    if let Ok(t) = hook!("LINKCTRL_TAB") {
         stack.set_visible_child_name(&t);
     }
     adw::NavigationPage::builder().title("LinkCtrl").tag("home").child(&overlay).build()

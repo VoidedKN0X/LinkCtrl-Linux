@@ -93,7 +93,7 @@ pub fn start(_win: &Window) {
         });
     }
     let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some() && gdk::Display::default().is_some_and(|d| d.type_().name().contains("Wayland"));
-    if !wayland || glib::find_program_in_path("wl-paste").is_none() || std::env::var_os("LINKCTRL_TEST_NO_WL_CLIPBOARD").is_some() {
+    if !wayland || glib::find_program_in_path("wl-paste").is_none() || hook_os!("LINKCTRL_TEST_NO_WL_CLIPBOARD").is_some() {
         return;
     }
     // One line per change: the text, base64 (so newlines survive).
@@ -152,6 +152,7 @@ pub fn receive(_win: &Window, _id: &str, p: &Packet) {
 }
 
 /// Test instances: as if you had copied `text` on the phone.
+#[cfg(feature = "testhooks")]
 pub fn test_local_change(text: &str) {
     changed_locally(text.to_string());
 }

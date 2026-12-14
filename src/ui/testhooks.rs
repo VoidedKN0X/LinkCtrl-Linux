@@ -16,7 +16,7 @@ pub fn start() {
     if !crate::test_mode() {
         return;
     }
-    let Some(path) = std::env::var_os("LINKCTRL_TEST_FIFO") else { return };
+    let Some(path) = hook_os!("LINKCTRL_TEST_FIFO") else { return };
     let (tx, rx) = async_channel::unbounded::<String>();
     std::thread::spawn(move || {
         use std::io::BufRead;

@@ -14,7 +14,7 @@ use crate::ui::window::Window;
 /// The address book. Test instances read only the one LINKCTRL_TEST_CONTACTS_DB names.
 fn db_path() -> Option<PathBuf> {
     if crate::test_mode() {
-        return std::env::var_os("LINKCTRL_TEST_CONTACTS_DB").map(PathBuf::from);
+        return hook_os!("LINKCTRL_TEST_CONTACTS_DB").map(PathBuf::from);
     }
     let p = glib::user_data_dir().join("evolution/addressbook/system/contacts.db");
     p.exists().then_some(p)

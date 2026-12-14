@@ -32,7 +32,7 @@ pub fn run(_args: &[String]) -> i32 {
 }
 
 async fn main(e: Arc<net::Engine>, rx: async_channel::Receiver<Event>) -> i32 {
-    let auto = std::env::var_os("LINKCTRL_TEST_AUTO_ACCEPT").is_some();
+    let auto = hook_os!("LINKCTRL_TEST_AUTO_ACCEPT").is_some();
     let e2 = e.clone();
     let h = tokio::runtime::Handle::current();
     std::thread::spawn(move || {

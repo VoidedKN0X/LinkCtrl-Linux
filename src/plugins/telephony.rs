@@ -240,7 +240,7 @@ pub async fn send_sms(numbers: Vec<String>, text: String) -> bool {
 }
 
 pub fn start(_win: &Window) {
-    if STARTED.with(|s| s.replace(true)) || std::env::var_os("LINKCTRL_TEST_NO_MODEM").is_some() {
+    if STARTED.with(|s| s.replace(true)) || hook_os!("LINKCTRL_TEST_NO_MODEM").is_some() {
         return;
     }
     let Some(c) = conn() else { return };

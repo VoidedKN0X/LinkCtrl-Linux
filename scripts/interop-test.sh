@@ -15,7 +15,7 @@
 set -u
 cd "$(dirname "$0")/.."
 ROOT=$PWD
-cargo build -q || exit 1
+cargo build -q --features testhooks || exit 1
 W=$(mktemp -d /tmp/linkctrl-interop.XXXXXX)
 mkdir -p "$W/kde/run" "$W/lc/run" "$W/lc/fixtures"
 chmod 700 "$W/kde/run" "$W/lc/run"

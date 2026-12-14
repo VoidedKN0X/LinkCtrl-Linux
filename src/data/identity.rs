@@ -26,7 +26,7 @@ fn path() -> std::path::PathBuf {
 /// The saved identity, or a new one. `false` when the keyring couldn't be used: then the identity
 /// only lasts until LinkCtrl quits (paired devices would have to pair again).
 pub fn load_or_create() -> (Identity, bool) {
-    let test_plain = crate::test_mode() && std::env::var_os("LINKCTRL_TEST_PLAIN_KEY").is_some();
+    let test_plain = crate::test_mode() && hook_os!("LINKCTRL_TEST_PLAIN_KEY").is_some();
     if let Some(s) = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice::<Stored>(&b).ok()) {
         if let Some(cert) = keys::unb64(&s.cert) {
             if test_plain && !s.key_plain.is_empty() {

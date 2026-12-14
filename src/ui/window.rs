@@ -54,6 +54,18 @@ impl Dev {
     }
 }
 
+/// "Desktop", "Laptop", … in the phone's language.
+pub fn kind_name(kind: &str) -> &'static str {
+    use crate::i18n::t;
+    match kind {
+        "phone" | "smartphone" => t("Phone"),
+        "tablet" => t("Tablet"),
+        "laptop" => t("Laptop"),
+        "tv" => t("TV"),
+        _ => t("Desktop"),
+    }
+}
+
 pub fn kind_icon(kind: &str) -> &'static str {
     match kind {
         "phone" | "smartphone" => "phone-symbolic",
@@ -86,6 +98,7 @@ pub struct Inner {
     /// Pairing requests that came while hidden or locked.
     pub pending_pair: RefCell<Vec<String>>,
     pub shown_pair: RefCell<Option<(String, adw::AlertDialog)>>,
+    posted: RefCell<std::collections::HashSet<String>>,
 }
 
 thread_local! {
@@ -122,6 +135,7 @@ impl Window {
             sinks: RefCell::new(HashMap::new()),
             pending_pair: RefCell::new(vec![]),
             shown_pair: RefCell::new(None),
+            posted: RefCell::new(std::collections::HashSet::new()),
         }));
         // In background mode, closing the window keeps LinkCtrl connected.
         this.0.win.connect_close_request(|w| {
@@ -185,6 +199,23 @@ impl Window {
         let toast = adw::Toast::new(text);
         toast.set_timeout(3);
         self.0.toasts.add_toast(toast);
+    }
+
+    /// Posts a notification (test instances remember it, to withdraw everything they posted when they quit).
+    pub fn notify(&self, id: Option<&str>, n: &gio::Notification) {
+        if crate::test_mode() {
+            if let Some(id) = id {
+                self.0.posted.borrow_mut().insert(id.to_string());
+            }
+        }
+        self.0.app.send_notification(id, n);
+    }
+
+    /// Test instances: withdraw every notification they posted.
+    pub fn withdraw_all(&self) {
+        for id in self.0.posted.take() {
+            self.0.app.withdraw_notification(&id);
+        }
     }
 
     /// Calls `f` on every change until it returns false (its widget is gone).
@@ -340,7 +371,7 @@ impl Window {
                 let n = gio::Notification::new(&f("{name} showed a different certificate", &[("name", &name)]));
                 n.set_body(Some(t("LinkCtrl didn't connect. If the other device was reinstalled, unpair it here and pair again; otherwise someone may be pretending to be it.")));
                 n.set_default_action("app.activate");
-                self.0.app.send_notification(Some(&format!("cert-{id}")), &n);
+                self.notify(Some(&format!("cert-{id}")), &n);
             }
         }
     }
@@ -402,7 +433,7 @@ impl Window {
             n.set_default_action_and_target_value("app.show-device", Some(&id.to_variant()));
             n.add_button_with_target_value(t("Reject"), "app.pair-reject", Some(&id.to_variant()));
             n.add_button_with_target_value(t("Accept"), "app.pair-accept", Some(&id.to_variant()));
-            self.0.app.send_notification(Some(&format!("pair-{id}")), &n);
+            self.notify(Some(&format!("pair-{id}")), &n);
         }
     }
 
@@ -475,7 +506,7 @@ impl Window {
                 let n = gio::Notification::new(&f("Receiving from {name}", &[("name", &name)]));
                 n.set_body(Some(&if tr.count > 1 { format!("{} ({}/{})", tr.name, tr.index, tr.count) } else { tr.name.clone() }));
                 n.add_button_with_target_value(t("Cancel"), "app.cancel-transfer", Some(&tr.id.to_variant()));
-                self.0.app.send_notification(Some(&nid), &n);
+                self.notify(Some(&nid), &n);
             }
             return;
         }
@@ -493,13 +524,13 @@ impl Window {
                         n.add_button_with_target_value(t("Open folder"), "app.open-uri", Some(&gio::File::for_path(dir).uri().to_variant()));
                     }
                 }
-                self.0.app.send_notification(Some(&nid), &n);
+                self.notify(Some(&nid), &n);
             }
             (TransferState::Done, false) => {
                 if tr.index == tr.count && !self.active() {
                     let n = gio::Notification::new(&f("Sent to {name}", &[("name", &name)]));
                     n.set_body(Some(&tr.name));
-                    self.0.app.send_notification(Some(&nid), &n);
+                    self.notify(Some(&nid), &n);
                 } else if tr.index == tr.count {
                     self.toast(&f("Sent to {name}", &[("name", &name)]));
                 }
@@ -512,7 +543,7 @@ impl Window {
                 } else {
                     let n = gio::Notification::new(&title);
                     n.set_body(Some(&format!("{} · {err}", tr.name)));
-                    self.0.app.send_notification(Some(&nid), &n);
+                    self.notify(Some(&nid), &n);
                 }
             }
             _ => {}

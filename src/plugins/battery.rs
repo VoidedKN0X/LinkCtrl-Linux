@@ -4,7 +4,6 @@
 
 use std::cell::Cell;
 
-use adw::prelude::*;
 use gtk::glib;
 use serde_json::json;
 
@@ -103,7 +102,7 @@ pub fn remote(win: &Window, id: &str, p: &Packet) {
         let name = win.device(id).map(|d| d.name).unwrap_or_default();
         let n = gtk::gio::Notification::new(&crate::i18n::f("{name}: battery low", &[("name", &name)]));
         n.set_body(Some(&format!("{charge} %")));
-        win.app().send_notification(Some(&format!("battery-{id}")), &n);
+        win.notify(Some(&format!("battery-{id}")), &n);
     }
     win.changed(Changed::Device(id.to_string()));
     win.changed(Changed::Devices);

@@ -244,32 +244,33 @@ fn keyboard(win: &Window, id: &str) -> gtk::Box {
     }
     entry.add_controller(keys);
     col.append(&entry);
-    // Keys the on-screen keyboard doesn't have, and modifiers for the next key.
-    let row1 = gtk::Box::builder().spacing(6).homogeneous(true).build();
-    for (label, code) in [("Esc", 14), ("Tab", 2), ("←", 4), ("↑", 5), ("↓", 7), ("→", 6), ("⌫", 1), ("⏎", 12)] {
-        let b = gtk::Button::builder().label(label).css_classes(["key"]).build();
+    // Keys the on-screen keyboard doesn't have, and modifiers for the next key: rows of six.
+    let key = |label: &str, code: i64| {
+        let b = gtk::Button::builder().label(label).css_classes(["key"]).hexpand(true).build();
         let (w, id, mods) = (win.clone(), id.to_string(), mods.clone());
         b.connect_clicked(move |_| {
             send(&w, &id, modifiers(&mods, json!({"specialKey": code})));
             crate::app::haptic("button-pressed");
         });
-        row1.append(&b);
-    }
-    col.append(&row1);
-    let row2 = gtk::Box::builder().spacing(6).homogeneous(true).build();
+        b.upcast::<gtk::Widget>()
+    };
+    let row = |items: Vec<gtk::Widget>| {
+        let r = gtk::Box::builder().spacing(6).homogeneous(true).build();
+        for i in items {
+            r.append(&i);
+        }
+        r
+    };
+    col.append(&row(vec![key("Esc", 14), key("Tab", 2), key("←", 4), key("↑", 5), key("↓", 7), key("→", 6)]));
+    col.append(&row(vec![key("⌫", 1), key("⏎", 12), key("Home", 10), key("End", 11), key("PgUp", 8), key("PgDn", 9)]));
+    let mut toggles = vec![];
     for (i, label) in ["Ctrl", "Alt", "Shift", "Super"].iter().enumerate() {
-        let b = gtk::ToggleButton::builder().label(*label).css_classes(["key"]).build();
+        let b = gtk::ToggleButton::builder().label(*label).css_classes(["key"]).hexpand(true).build();
         let mods = mods.clone();
         b.connect_toggled(move |b| mods.borrow_mut()[i] = b.is_active());
-        row2.append(&b);
+        toggles.push(b.upcast::<gtk::Widget>());
     }
-    for (label, code) in [("Home", 10), ("End", 11), ("PgUp", 8), ("PgDn", 9)] {
-        let b = gtk::Button::builder().label(label).css_classes(["key"]).build();
-        let (w, id, mods) = (win.clone(), id.to_string(), mods.clone());
-        b.connect_clicked(move |_| send(&w, &id, modifiers(&mods, json!({"specialKey": code}))));
-        row2.append(&b);
-    }
-    col.append(&row2);
+    col.append(&row(toggles));
     col
 }
 
@@ -291,12 +292,12 @@ fn presenter_buttons(win: &Window, id: &str) -> gtk::Box {
     big.append(&prev);
     big.append(&next);
     col.append(&big);
-    let small = gtk::Box::builder().spacing(10).homogeneous(true).build();
-    for (label, body) in [(t("Start"), json!({"specialKey": 25})), (t("Stop"), json!({"specialKey": 14})), (t("Zoom in"), json!({"key": "+", "ctrl": true})), (t("Zoom out"), json!({"key": "-", "ctrl": true}))] {
+    let small = gtk::Grid::builder().column_spacing(10).row_spacing(10).column_homogeneous(true).build();
+    for (n, (label, body)) in [(t("Start"), json!({"specialKey": 25})), (t("Stop"), json!({"specialKey": 14})), (t("Zoom in"), json!({"key": "+", "ctrl": true})), (t("Zoom out"), json!({"key": "-", "ctrl": true}))].into_iter().enumerate() {
         let b = gtk::Button::builder().label(label).css_classes(["outline-button"]).build();
         let (w, i) = (win.clone(), id.to_string());
         b.connect_clicked(move |_| send(&w, &i, body.clone()));
-        small.append(&b);
+        small.attach(&b, n as i32 % 2, n as i32 / 2, 1, 1);
     }
     col.append(&small);
     col
@@ -312,7 +313,7 @@ pub fn open(win: &Window, id: &str, presenter: bool) {
         col.append(&surface(win, id, false));
         let buttons = gtk::Box::builder().spacing(10).homogeneous(true).build();
         for (label, what) in [(t("Left"), "singleclick"), (t("Middle"), "middleclick"), (t("Right"), "rightclick")] {
-            let b = gtk::Button::builder().label(label).css_classes(["outline-button"]).build();
+            let b = gtk::Button::builder().label(label).css_classes(["key", "mouse-button"]).build();
             let (w, i) = (win.clone(), id.to_string());
             b.connect_clicked(move |_| send(&w, &i, json!({ what: true })));
             buttons.append(&b);

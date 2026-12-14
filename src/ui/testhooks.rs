@@ -3,7 +3,7 @@
 //! script, one command per line, as the screens would. Used by scripts/interop-test.sh against
 //! KDE Connect in a private network namespace.
 //!
-//!   page TARGET | pair ID | accept ID | unpair ID | ping ID [TEXT] | send ID TYPE JSON
+//!   page TARGET | tab NAME | back | theme NAME | pair ID | accept ID | unpair ID | ping ID [TEXT] | send ID TYPE JSON
 //!   share ID FILE | text ID TEXT | clip TEXT | mpris ID ACTION | mpris-volume ID N | mpris-pos ID MS
 //!   run ID KEY | volume ID SINK N | mute ID SINK 0|1 | ring ID | found | quit
 
@@ -44,6 +44,13 @@ fn run(w: &Window, l: &str) {
     let rest = p.next().unwrap_or("").to_string();
     match cmd {
         "page" => crate::ui::open_target(w, &a),
+        "tab" => {
+            w.nav().pop_to_tag("home");
+            crate::ui::home::select_tab(&a);
+            gtk::prelude::GtkWindowExt::set_focus(w.widget(), None::<&gtk::Widget>);
+        }
+        "back" => w.pop(),
+        "theme" => crate::theme::apply(&a),
         "pair" => w.request_pair(&a),
         "accept" => w.accept_pair(&a),
         "unpair" => w.unpair(&a),
@@ -94,7 +101,10 @@ fn run(w: &Window, l: &str) {
                 eprintln!("LINKCTRL-TEST sinks {id} {:?}", s);
             }
         }
-        "quit" => w.app().quit(),
+        "quit" => {
+            w.withdraw_all();
+            w.app().quit();
+        }
         _ => eprintln!("LINKCTRL-TEST unknown {l}"),
     }
 }

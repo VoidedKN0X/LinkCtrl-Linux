@@ -36,7 +36,7 @@ pub fn receive(win: &Window, id: &str, p: Packet, payload: Option<Payload>) {
         if let Some(link) = crate::ui::widgets::first_link(text) {
             n.add_button_with_target_value(t("Open link"), "app.open-uri", Some(&link.to_variant()));
         }
-        win.app().send_notification(Some(&format!("text-{id}")), &n);
+        win.notify(Some(&format!("text-{id}")), &n);
         if win.active() {
             win.toast(&f("Text from {name} copied to the clipboard", &[("name", &name)]));
         }
@@ -54,7 +54,7 @@ pub fn receive(win: &Window, id: &str, p: Packet, payload: Option<Payload>) {
             n.set_default_action_and_target_value("app.open-uri", Some(&url.to_variant()));
             n.add_button_with_target_value(t("Open"), "app.open-uri", Some(&url.to_variant()));
             n.add_button_with_target_value(t("Copy"), "app.copy-text", Some(&glib::base64_encode(url.as_bytes()).to_variant()));
-            win.app().send_notification(Some(&format!("url-{id}")), &n);
+            win.notify(Some(&format!("url-{id}")), &n);
         }
     }
 }

@@ -29,7 +29,7 @@ pub fn open(win: &Window) {
     let hero = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).css_classes(["ctrl-card"]).margin_top(8).build();
     hero.append(&gtk::Label::builder().label(t("This phone")).xalign(0.0).css_classes(["ctrl-label"]).build());
     hero.append(&gtk::Label::builder().label(&c.name).xalign(0.0).wrap(true).css_classes(["ctrl-alias"]).build());
-    hero.append(&gtk::Label::builder().label(f("Device ID {id}", &[("id", &e.device_id())])).xalign(0.0).wrap(true).selectable(true).css_classes(["ctrl-meta"]).build());
+    hero.append(&gtk::Label::builder().label(f("Device ID {id}", &[("id", &e.device_id())])).xalign(0.0).wrap(true).css_classes(["ctrl-meta"]).build());
     col.append(&hero);
 
     let known = devices::list();

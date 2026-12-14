@@ -18,7 +18,6 @@ pub mod sms;
 pub mod telephony;
 pub mod volume;
 
-use adw::prelude::*;
 use serde_json::json;
 
 use crate::i18n::{f, t};
@@ -153,7 +152,7 @@ fn ping(win: &Window, id: &str, p: &Packet) {
     let n = gtk::gio::Notification::new(&name);
     n.set_body(Some(p.str("message").filter(|m| !m.is_empty()).unwrap_or(t("Ping!"))));
     n.set_default_action_and_target_value("app.show-device", Some(&gtk::glib::Variant::from(id)));
-    win.app().send_notification(Some(&format!("ping-{id}")), &n);
+    win.notify(Some(&format!("ping-{id}")), &n);
     if win.active() {
         win.toast(&f("Ping from {name}", &[("name", &name)]));
     }

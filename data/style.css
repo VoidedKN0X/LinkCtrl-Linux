@@ -126,3 +126,4 @@ button.media-play { min-width: 68px; min-height: 68px; background: var(--ctrl-st
 button.media-play image { -gtk-icon-size: 28px; }
 .stat-value { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
 image.ring-icon { color: var(--accent-color); }
+button.key.mouse-button { min-height: 48px; font-size: 14px; }

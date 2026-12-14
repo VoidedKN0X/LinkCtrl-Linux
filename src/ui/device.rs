@@ -147,7 +147,8 @@ fn fill(win: &Window, id: &str, col: &gtk::Box, title: &gtk::Label, sub: &gtk::L
         return;
     };
     title.set_label(&d.name);
-    sub.set_label(&if d.addr.is_empty() { d.kind.clone() } else { format!("{} · {}", d.kind, d.addr) });
+    let kind = crate::ui::window::kind_name(&d.kind);
+    sub.set_label(&if d.addr.is_empty() { kind.to_string() } else { format!("{kind} · {}", d.addr) });
     sub.set_visible(true);
 
     // The device: icon, state, battery.
@@ -250,7 +251,7 @@ fn fill(win: &Window, id: &str, col: &gtk::Box, title: &gtk::Label, sub: &gtk::L
 pub fn open(win: &Window, id: &str) {
     let Some(d) = win.device(id) else { return };
     let (sw, col) = widgets::page_column();
-    let (page, title, sub) = widgets::sub_page_with(&d.name, Some(&d.kind), "device", &sw, &[]);
+    let (page, title, sub) = widgets::sub_page_with(&d.name, Some(crate::ui::window::kind_name(&d.kind)), "device", &sw, &[]);
     fill(win, id, &col, &title, &sub);
     let (w, i) = (win.clone(), id.to_string());
     let weak = col.downgrade();

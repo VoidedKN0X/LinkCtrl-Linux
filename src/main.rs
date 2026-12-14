@@ -171,6 +171,9 @@ fn startup(app: &adw::Application) {
     action(app, "share", None, |w, _| ui::sharesheet::open(w, vec![]));
     app.connect_shutdown(|_| {
         if let Some(w) = ui::window::Window::current() {
+            if test_mode() {
+                w.withdraw_all();
+            }
             w.engine().shutdown();
         }
     });

@@ -48,7 +48,7 @@ pub fn ring(win: &Window, id: &str) {
     n.set_priority(gio::NotificationPriority::Urgent);
     n.set_default_action("app.found-it");
     n.add_button(t("Found it"), "app.found-it");
-    win.app().send_notification(Some("findmyphone"), &n);
+    win.notify(Some("findmyphone"), &n);
     if SHOWN.with(|s| s.borrow().is_some()) {
         return;
     }

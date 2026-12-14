@@ -162,7 +162,7 @@ pub fn request(win: &Window, id: &str, p: &Packet) {
                     let name = w.device(&id).map(|d| d.name).unwrap_or_default();
                     let note = gio::Notification::new(&crate::i18n::f("Couldn't send the message {name} asked for", &[("name", &name)]));
                     note.set_body(Some(&crate::i18n::p("Sending to {n} recipient failed.", "Sending to {n} recipients failed.", n as i64, &[])));
-                    w.app().send_notification(Some(&format!("sms-failed-{id}")), &note);
+                    w.notify(Some(&format!("sms-failed-{id}")), &note);
                 }
             }
             _ => {}

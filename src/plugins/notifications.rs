@@ -294,7 +294,7 @@ pub fn from_device(win: &Window, dev: &str, p: Packet, payload: Option<Payload>)
     if let Some(reply) = p.str("requestReplyId").filter(|s| !s.is_empty()) {
         n.add_button_with_target_value(t("Reply"), "app.notif-reply", Some(&(dev.to_string(), reply.to_string(), title.clone()).to_variant()));
     }
-    win.app().send_notification(Some(&nid), &n);
+    win.notify(Some(&nid), &n);
     SHOWN.with(|s| s.borrow_mut().insert((dev.to_string(), their), nid));
 }
 

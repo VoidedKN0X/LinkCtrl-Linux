@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Paired devices, kept in ~/.config/linkctrl/devices.json: name, type, the pinned certificate,
+//! where it was last seen (to find it again by address), its battery and the plugins you turned
+//! off for it.
+
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct Known {
+    pub id: String,
+    pub name: String,
+    /// desktop, laptop, phone, tablet or tv.
+    pub kind: String,
+    /// The pinned certificate (DER, base64).
+    pub cert: String,
+    pub last_ip: String,
+    pub tcp_port: u16,
+    pub last_seen: i64,
+    pub paired_at: i64,
+    /// Plugin keys turned off for this device.
+    pub disabled: Vec<String>,
+}
+
+impl Known {
+    pub fn cert_der(&self) -> Vec<u8> {
+        crate::data::keys::unb64(&self.cert).unwrap_or_default()
+    }
+    pub fn enabled(&self, plugin: &str) -> bool {
+        !self.disabled.iter().any(|d| d == plugin)
+    }
+}
+
+fn path() -> std::path::PathBuf {
+    crate::data::prefs::dir().join("devices.json")
+}
+
+static CACHE: std::sync::Mutex<Option<Vec<Known>>> = std::sync::Mutex::new(None);
+
+pub fn list() -> Vec<Known> {
+    let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(l) = c.as_ref() {
+        return l.clone();
+    }
+    let l: Vec<Known> = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    *c = Some(l.clone());
+    l
+}
+
+pub fn get(id: &str) -> Option<Known> {
+    list().into_iter().find(|k| k.id == id)
+}
+
+fn save(all: &[Known]) {
+    *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some(all.to_vec());
+    let p = path();
+    if let Some(d) = p.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    if let Ok(j) = serde_json::to_vec_pretty(all) {
+        let tmp = p.with_extension("json.tmp");
+        if std::fs::write(&tmp, j).is_ok() {
+            let _ = std::fs::rename(&tmp, &p);
+        }
+    }
+}
+
+/// Changes (or adds) the device `id`.
+pub fn update(id: &str, f: impl FnOnce(&mut Known)) {
+    let mut all = list();
+    match all.iter_mut().find(|k| k.id == id) {
+        Some(k) => f(k),
+        None => {
+            let mut k = Known { id: id.to_string(), ..Default::default() };
+            f(&mut k);
+            all.push(k);
+        }
+    }
+    save(&all);
+}
+
+pub fn remove(id: &str) {
+    let mut all = list();
+    all.retain(|k| k.id != id);
+    save(&all);
+}
+
+/// What the engine needs: paired devices' certificates.
+pub fn trusted() -> HashMap<String, Vec<u8>> {
+    list().into_iter().filter(|k| !k.cert.is_empty()).map(|k| (k.id.clone(), k.cert_der())).collect()
+}
+
+pub fn is_paired(id: &str) -> bool {
+    list().iter().any(|k| k.id == id)
+}

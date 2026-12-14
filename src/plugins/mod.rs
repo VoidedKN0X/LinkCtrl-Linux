@@ -105,6 +105,7 @@ pub fn connected(win: &Window, id: &str) {
         win.send(id, Packet::new("kdeconnect.systemvolume.request", json!({"requestSinks": true})));
     }
     runcommand::send_list(win, id);
+    volume::connected(win, id);
     mpris::send_player_list(win, Some(id));
     telephony::connectivity_report(win, Some(id));
 }

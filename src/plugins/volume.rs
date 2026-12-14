@@ -161,6 +161,23 @@ fn watch() {
     });
 }
 
+/// A paired device connected: tell it this phone's outputs, as KDE Connect's provider does.
+pub fn connected(win: &Window, id: &str) {
+    if !crate::data::prefs::load().volume_expose || !win.device(id).is_some_and(|d| d.can("kdeconnect.systemvolume")) {
+        return;
+    }
+    let (w, id) = (win.clone(), id.to_string());
+    crate::rt::spawn_local(async move {
+        let list = sinks().await;
+        if list.is_empty() {
+            return;
+        }
+        LAST.with(|l| l.replace(list.clone()));
+        w.send(&id, list_packet(&list));
+        watch();
+    });
+}
+
 /// A paired device asks for or changes this phone's outputs.
 pub fn request(win: &Window, id: &str, p: &Packet) {
     let (w, id, p) = (win.clone(), id.to_string(), p.clone());

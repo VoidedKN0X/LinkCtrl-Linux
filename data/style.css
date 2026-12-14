@@ -111,7 +111,9 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .ctrl-radar.off { background: var(--ctrl-raised); color: var(--ctrl-muted); }
 .ctrl-ring { border-radius: 999px; padding: 16px; background: alpha(var(--accent-bg-color), 0.10); }
 .ctrl-ring.off { background: transparent; }
-.ctrl-ring.pulse { animation: ctrl-pulse 2.4s ease-in-out infinite; }
+/* A few slow pulses while it waits for devices, then still: an endless animation would redraw the
+   window (and the blur under the tab bar) every frame for as long as it is open. */
+.ctrl-ring.pulse { animation: ctrl-pulse 2.4s ease-in-out 4; }
 @keyframes ctrl-pulse { 0% { background: alpha(var(--accent-bg-color), 0.06); } 50% { background: alpha(var(--accent-bg-color), 0.20); } 100% { background: alpha(var(--accent-bg-color), 0.06); } }
 .ctrl-alias { font-weight: 700; font-size: 30px; letter-spacing: -0.9px; }
 .ctrl-message { background: var(--card-bg-color); border-radius: 28px; padding: 18px; font-size: 16px; }

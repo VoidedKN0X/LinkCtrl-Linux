@@ -168,6 +168,16 @@ fn plugins_group(win: &Window, p: &prefs::Prefs) -> Vec<adw::PreferencesGroup> {
     phone.add(&plugin_switch(win, t("Calls"), t("Incoming and missed calls on the computer, which can mute the ringer"), "call-start-symbolic", p.telephony, |p, v| p.telephony = v));
     phone.add(&plugin_switch(win, t("Contacts"), t("Names for messages and calls"), "x-office-address-book-symbolic", p.contacts, |p, v| p.contacts = v));
     phone.add(&plugin_switch(win, t("Mobile network"), t("Signal strength and network type"), "network-cellular-signal-good-symbolic", p.connectivity, |p, v| p.connectivity = v));
+    let w = win.clone();
+    phone.add(&switch_row(t("Let computers browse files"), Some(t("Paired computers can open this phone's files (KDE Connect's \"Browse this device\"). Their key is let into the phone's SSH server, for SFTP only")), Some("folder-remote-symbolic"), p.sftp, move |on| {
+        prefs::update(|p| p.sftp = on);
+        if !on {
+            plugins::sftp::revoke(None);
+        } else if !plugins::sftp::server_ready() {
+            w.toast(t("The phone's SSH server isn't set up for SFTP"));
+        }
+        changed(&w);
+    }));
     vec![share, clip, notif, media, phone]
 }
 

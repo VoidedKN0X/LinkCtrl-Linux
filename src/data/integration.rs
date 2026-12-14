@@ -3,7 +3,7 @@
 //! FilesCtrl and other apps list LinkCtrl under "Open with" and in their share menus. It runs
 //! `linkctrl --share FILE…`, which asks which paired device should get the files.
 
-const TYPES: &str = "application/octet-stream;text/plain;image/jpeg;image/png;image/gif;image/webp;image/heic;image/svg+xml;video/mp4;video/webm;video/quicktime;video/x-matroska;audio/mpeg;audio/ogg;audio/flac;audio/x-wav;audio/mp4;application/pdf;application/zip;application/x-tar;application/gzip;application/x-7z-compressed;application/vnd.android.package-archive;application/vnd.oasis.opendocument.text;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;text/x-vcard;text/calendar;text/html;application/json;x-scheme-handler/kdeconnect;";
+const TYPES: &str = "application/octet-stream;text/plain;image/jpeg;image/png;image/gif;image/webp;image/heic;image/svg+xml;video/mp4;video/webm;video/quicktime;video/x-matroska;audio/mpeg;audio/ogg;audio/flac;audio/x-wav;audio/mp4;application/pdf;application/zip;application/x-tar;application/gzip;application/x-7z-compressed;application/vnd.android.package-archive;application/vnd.oasis.opendocument.text;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;text/x-vcard;text/calendar;text/html;application/json;";
 
 pub const SHARE_DESKTOP: &str = "com.vknxworks.LinkCtrl.Share.desktop";
 

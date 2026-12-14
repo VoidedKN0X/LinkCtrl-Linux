@@ -2,14 +2,15 @@
 # Installs LinkCtrl on the phone. Run it in this folder:
 #
 #   sh install.sh                      LinkCtrl for you (no root)
-#   sudo sh install.sh --open-port N   also let other devices reach port N through the firewall
-#   sudo sh install.sh --close-port    undo --open-port
+#   sudo sh install.sh --open-ports    also let paired devices through the firewall (once)
+#   sudo sh install.sh --close-ports   undo --open-ports
 #
-# LinkCtrl itself always runs as you, never as root. postmarketOS' firewall already opens LocalSend's
-# default port 53317 (UDP and TCP, /etc/nftables.d/50_localsend.nft), so the root part is only
-# needed if you change the port in LinkCtrl's settings. It writes /etc/nftables.d/60_linkctrl.nft
-# and reloads nftables; nothing else.
-# Needs: gtk4.0 libadwaita gnome-keyring
+# LinkCtrl itself always runs as you, never as root. postmarketOS' firewall drops everything it
+# wasn't told to let in, and it has no rule for KDE Connect, so other devices can't reach the
+# phone until you open KDE Connect's ports (UDP and TCP 1714-1764). --open-ports writes
+# /etc/nftables.d/60_linkctrl.nft and reloads nftables; nothing else. LinkCtrl never changes the
+# firewall by itself.
+# Needs: gtk4.0 libadwaita gnome-keyring wl-clipboard sqlite-libs (all on postmarketOS Phosh)
 set -eu
 cd "$(dirname "$0")"
 U=${SUDO_USER:-$(id -un)}
@@ -22,16 +23,14 @@ reload_fw() {
 }
 
 case "${1:-}" in
---open-port)
+--open-ports)
     [ "$(id -u)" = 0 ] || { echo "Run it with sudo." >&2; exit 1; }
-    P=${2:-}
-    case $P in ''|*[!0-9]*) echo "Usage: sudo sh install.sh --open-port PORT" >&2; exit 2 ;; esac
-    printf '#!/usr/sbin/nft -f\n# LinkCtrl (LocalSend) on a custom port, written by LinkCtrl'"'"'s install.sh\ntable inet filter {\n\tchain input {\n\t\tudp dport %s accept comment "linkctrl discovery"\n\t\ttcp dport %s accept comment "linkctrl file transfer"\n\t}\n}\n' "$P" "$P" > "$RULE"
+    printf '#!/usr/sbin/nft -f\n# KDE Connect (LinkCtrl), written by LinkCtrl'"'"'s install.sh\ntable inet filter {\n\tchain input {\n\t\tudp dport 1714-1764 accept comment "kdeconnect discovery"\n\t\ttcp dport 1714-1764 accept comment "kdeconnect links and transfers"\n\t}\n}\n' > "$RULE"
     chmod 644 "$RULE"
     reload_fw
-    echo "Port $P is open for LinkCtrl (UDP and TCP). Undo with: sudo sh install.sh --close-port"
+    echo "KDE Connect's ports (UDP and TCP 1714-1764) are open. Undo with: sudo sh install.sh --close-ports"
     exit 0 ;;
---close-port)
+--close-ports)
     [ "$(id -u)" = 0 ] || { echo "Run it with sudo." >&2; exit 1; }
     rm -f "$RULE"
     reload_fw
@@ -46,9 +45,12 @@ as_user "set -e
   mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/256x256/apps
   install -m 755 '$PWD/linkctrl' ~/.local/bin/linkctrl.new && mv ~/.local/bin/linkctrl.new ~/.local/bin/linkctrl
   sed \"s#^Exec=linkctrl#Exec=\$HOME/.local/bin/linkctrl#\" '$PWD/com.vknxworks.LinkCtrl.desktop' > ~/.local/share/applications/com.vknxworks.LinkCtrl.desktop
-  sed \"s#^Exec=linkctrl#Exec=\$HOME/.local/bin/linkctrl#\" '$PWD/com.vknxworks.LinkCtrl.Send.desktop' > ~/.local/share/applications/com.vknxworks.LinkCtrl.Send.desktop
+  sed \"s#^Exec=linkctrl#Exec=\$HOME/.local/bin/linkctrl#\" '$PWD/com.vknxworks.LinkCtrl.Share.desktop' > ~/.local/share/applications/com.vknxworks.LinkCtrl.Share.desktop
   install -m 644 '$PWD/com.vknxworks.LinkCtrl.png' ~/.local/share/icons/hicolor/256x256/apps/
   gtk4-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true
   update-desktop-database -q ~/.local/share/applications 2>/dev/null || true"
 echo "LinkCtrl installed. Open it from the app grid."
-echo "Receiving in the background is off; turn it on in LinkCtrl > Settings > Background."
+if ! grep -qs -e 1716 -e kdeconnect /etc/nftables.d/* 2>/dev/null; then
+    echo "The firewall doesn't let KDE Connect in yet. Once: sudo sh install.sh --open-ports"
+fi
+echo "Staying connected in the background is off; turn it on in LinkCtrl > Settings > Background."

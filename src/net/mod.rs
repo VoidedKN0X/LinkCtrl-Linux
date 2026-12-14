@@ -392,12 +392,6 @@ impl Engine {
         self.send_raw(id, &p)
     }
 
-    /// Sends a packet of type `kind` to every connected paired device that takes it.
-    pub fn broadcast_packet(&self, p: Packet) -> usize {
-        let ids: Vec<String> = self.peers.lock().unwrap().values().filter(|x| x.pair == PairState::Paired && x.info.accepts(&p.kind)).map(|x| x.info.id.clone()).collect();
-        ids.iter().filter(|id| self.send(id, p.clone())).count()
-    }
-
     /// Announces this device again (after a network change, or when you pull to refresh).
     pub fn announce(self: &Arc<Self>) {
         let e = self.clone();

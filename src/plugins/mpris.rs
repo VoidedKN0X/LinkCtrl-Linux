@@ -153,12 +153,6 @@ pub fn action(win: &Window, id: &str, action: &str) {
     }
 }
 
-pub fn seek(win: &Window, id: &str, offset_us: i64) {
-    if let Some(pl) = current(win, id) {
-        win.send(id, Packet::new("kdeconnect.mpris.request", json!({"player": pl, "Seek": offset_us})));
-    }
-}
-
 pub fn set_position(win: &Window, id: &str, ms: i64) {
     if let Some(pl) = current(win, id) {
         win.send(id, Packet::new("kdeconnect.mpris.request", json!({"player": pl.clone(), "SetPosition": ms})));

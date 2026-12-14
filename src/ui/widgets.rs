@@ -156,31 +156,6 @@ pub fn confirm(parent: &impl IsA<gtk::Widget>, title: &str, body: Option<&str>, 
     d.present(Some(parent));
 }
 
-pub fn bytes(n: u64) -> String {
-    gtk::glib::format_size(n).to_string()
-}
-
-/// "12 Dec, 14:03" or "14:03" today.
-pub fn when(unix: i64) -> String {
-    let Ok(d) = gtk::glib::DateTime::from_unix_local(unix) else { return String::new() };
-    let now = gtk::glib::DateTime::now_local().ok();
-    let same_day = now.as_ref().is_some_and(|n| n.ymd() == d.ymd());
-    d.format(if same_day { "%H:%M" } else { "%e %b, %H:%M" }).map(|s| s.trim().to_string()).unwrap_or_default()
-}
-
-/// An icon for a MIME type.
-pub fn mime_icon(mime: &str) -> &'static str {
-    match mime.split('/').next().unwrap_or("") {
-        "image" => "image-x-generic-symbolic",
-        "video" => "video-x-generic-symbolic",
-        "audio" => "audio-x-generic-symbolic",
-        "text" => "text-x-generic-symbolic",
-        _ if mime.contains("zip") || mime.contains("tar") || mime.contains("compressed") => "package-x-generic-symbolic",
-        _ if mime.contains("pdf") || mime.contains("document") => "x-office-document-symbolic",
-        _ => "text-x-generic-symbolic",
-    }
-}
-
 /// The first http(s) link in a text.
 pub fn first_link(text: &str) -> Option<String> {
     text.split_whitespace().find(|w| w.starts_with("http://") || w.starts_with("https://")).map(|w| w.trim_end_matches(['.', ',', ')', ';']).to_string())

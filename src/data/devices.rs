@@ -92,6 +92,3 @@ pub fn trusted() -> HashMap<String, Vec<u8>> {
     list().into_iter().filter(|k| !k.cert.is_empty()).map(|k| (k.id.clone(), k.cert_der())).collect()
 }
 
-pub fn is_paired(id: &str) -> bool {
-    list().iter().any(|k| k.id == id)
-}

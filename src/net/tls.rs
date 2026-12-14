@@ -150,6 +150,77 @@ pub fn verification_key(mine: &[u8], theirs: &[u8], timestamp: i64) -> String {
     hex::encode_upper(&h.finalize()[..4])
 }
 
+
+fn ssh_string(out: &mut Vec<u8>, b: &[u8]) {
+    out.extend((b.len() as u32).to_be_bytes());
+    out.extend(b);
+}
+
+fn ssh_mpint(out: &mut Vec<u8>, b: &[u8]) {
+    let b = {
+        let mut i = 0;
+        while i + 1 < b.len() && b[i] == 0 {
+            i += 1;
+        }
+        &b[i..]
+    };
+    if b.first().is_some_and(|x| x & 0x80 != 0) {
+        let mut v = vec![0u8];
+        v.extend(b);
+        ssh_string(out, &v);
+    } else {
+        ssh_string(out, b);
+    }
+}
+
+/// The certificate's public key as an OpenSSH authorized_keys key ("ecdsa-sha2-nistp256 AAAA…",
+/// "ssh-rsa AAAA…"), for letting a paired computer log in to the phone's SSH server with its
+/// KDE Connect key (what KDE Connect's SFTP browsing does).
+pub fn openssh_key(cert: &[u8]) -> Option<String> {
+    use base64::Engine;
+    let spki = public_key(cert)?;
+    let (_, _, c, _) = der_take(&spki)?;
+    let (_, _, alg, rest) = der_take(c)?;
+    let (_, _, bits, _) = der_take(rest)?;
+    let key = bits.get(1..)?; // skip the unused-bits byte
+    let (_, _, oid, params) = der_take(alg)?;
+    let mut blob = vec![];
+    let name = match oid {
+        // id-ecPublicKey: the curve is the parameter
+        [0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01] => {
+            let (_, _, curve, _) = der_take(params)?;
+            let (kind, short) = match curve {
+                [0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07] => ("ecdsa-sha2-nistp256", "nistp256"),
+                [0x2b, 0x81, 0x04, 0x00, 0x22] => ("ecdsa-sha2-nistp384", "nistp384"),
+                [0x2b, 0x81, 0x04, 0x00, 0x23] => ("ecdsa-sha2-nistp521", "nistp521"),
+                _ => return None,
+            };
+            ssh_string(&mut blob, kind.as_bytes());
+            ssh_string(&mut blob, short.as_bytes());
+            ssh_string(&mut blob, key);
+            kind
+        }
+        // rsaEncryption: SEQUENCE { n, e }
+        [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01] => {
+            let (_, _, seq, _) = der_take(key)?;
+            let (_, _, n, rest) = der_take(seq)?;
+            let (_, _, e, _) = der_take(rest)?;
+            ssh_string(&mut blob, b"ssh-rsa");
+            ssh_mpint(&mut blob, e);
+            ssh_mpint(&mut blob, n);
+            "ssh-rsa"
+        }
+        // Ed25519
+        [0x2b, 0x65, 0x70] => {
+            ssh_string(&mut blob, b"ssh-ed25519");
+            ssh_string(&mut blob, key);
+            "ssh-ed25519"
+        }
+        _ => return None,
+    };
+    Some(format!("{name} {}", base64::engine::general_purpose::STANDARD.encode(blob)))
+}
+
 // ---------------------------------------------------------------- rustls
 
 #[allow(deprecated)]
@@ -248,5 +319,17 @@ mod tests {
         assert_eq!(v1, v2);
         assert_eq!(v1.len(), 8);
         assert_ne!(v1, verification_key(&a.cert_der, &b.cert_der, 1700000001));
+        assert!(openssh_key(&a.cert_der).unwrap().starts_with("ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABB"));
+    }
+
+    /// LINKCTRL_TEST_CERT=cert.pem LINKCTRL_TEST_SSH_KEY="ssh-… AAAA…": the same key as ssh-keygen -y gives.
+    #[test]
+    fn openssh_key_matches_ssh_keygen() {
+        let (Ok(pem), Ok(want)) = (std::env::var("LINKCTRL_TEST_CERT"), std::env::var("LINKCTRL_TEST_SSH_KEY")) else { return };
+        use base64::Engine;
+        let text = std::fs::read_to_string(pem).unwrap();
+        let b64: String = text.lines().filter(|l| !l.starts_with("-----")).collect();
+        let der = base64::engine::general_purpose::STANDARD.decode(b64).unwrap();
+        assert_eq!(openssh_key(&der).unwrap(), want.split_whitespace().take(2).collect::<Vec<_>>().join(" "));
     }
 }

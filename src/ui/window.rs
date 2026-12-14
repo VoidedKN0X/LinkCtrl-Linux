@@ -2,7 +2,7 @@
 //! The window, what the UI keeps (devices, transfers, what paired devices told us), and what
 //! happens with the engine's events, with the window open or closed (background mode: notifications).
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -52,17 +52,13 @@ impl Dev {
     pub fn can(&self, kind: &str) -> bool {
         self.connected && self.paired && self.info.as_ref().is_some_and(|i| i.accepts(kind))
     }
-    /// The device sends `kind` packets (it has the plugin that answers us).
-    pub fn sends(&self, kind: &str) -> bool {
-        self.info.as_ref().is_some_and(|i| i.outgoing.iter().any(|c| c == kind))
-    }
 }
 
 pub fn kind_icon(kind: &str) -> &'static str {
     match kind {
         "phone" | "smartphone" => "phone-symbolic",
         "tablet" => "tablet-symbolic",
-        "laptop" => "computer-laptop-symbolic",
+        "laptop" => "computer-symbolic",
         "tv" => "video-display-symbolic",
         _ => "computer-symbolic",
     }
@@ -90,7 +86,6 @@ pub struct Inner {
     /// Pairing requests that came while hidden or locked.
     pub pending_pair: RefCell<Vec<String>>,
     pub shown_pair: RefCell<Option<(String, adw::AlertDialog)>>,
-    pub busy: Cell<u32>,
 }
 
 thread_local! {
@@ -127,7 +122,6 @@ impl Window {
             sinks: RefCell::new(HashMap::new()),
             pending_pair: RefCell::new(vec![]),
             shown_pair: RefCell::new(None),
-            busy: Cell::new(0),
         }));
         // In background mode, closing the window keeps LinkCtrl connected.
         this.0.win.connect_close_request(|w| {
@@ -324,6 +318,7 @@ impl Window {
             }
             Event::Unpaired(id) => {
                 devices::remove(&id);
+                plugins::sftp::revoke(Some(&id));
                 let connected = self.engine().connected(&id);
                 if connected {
                     self.set_dev(&id, |d| {

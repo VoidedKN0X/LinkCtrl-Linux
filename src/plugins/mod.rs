@@ -12,6 +12,7 @@ pub mod findmyphone;
 pub mod mpris;
 pub mod notifications;
 pub mod runcommand;
+pub mod sftp;
 pub mod share;
 pub mod sms;
 pub mod telephony;
@@ -41,6 +42,7 @@ pub fn list() -> Vec<(&'static str, &'static str, &'static str, &'static str)> {
         ("telephony", t("Calls"), "call-start-symbolic", t("Tell the other device about incoming calls")),
         ("contacts", t("Contacts"), "x-office-address-book-symbolic", t("Share this phone's contacts")),
         ("connectivity", t("Mobile network"), "network-cellular-signal-good-symbolic", t("Show this phone's signal on the other device")),
+        ("sftp", t("Browse files"), "folder-remote-symbolic", t("Let the computer browse this phone's files (Settings turns it on)")),
     ]
 }
 
@@ -62,6 +64,7 @@ pub fn plugin_of(kind: &str) -> &'static str {
         "telephony" => "telephony",
         "contacts" => "contacts",
         "connectivity_report" => "connectivity",
+        "sftp" => "sftp",
         _ => "",
     }
 }
@@ -139,6 +142,7 @@ pub fn handle(win: &Window, id: &str, p: Packet, payload: Option<Payload>) {
         "kdeconnect.telephony.request_mute" if prefs.telephony => telephony::mute_ringer(),
         "kdeconnect.contacts.request_all_uids_timestamps" | "kdeconnect.contacts.request_vcards_by_uid" if prefs.contacts => contacts::request(win, id, &p),
         "kdeconnect.connectivity_report.request" if prefs.connectivity => telephony::connectivity_report(win, Some(id)),
+        "kdeconnect.sftp.request" if prefs.sftp => sftp::request(win, id, &p),
         _ => {}
     }
 }

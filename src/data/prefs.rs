@@ -18,7 +18,7 @@ pub struct Command {
     pub command: String,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prefs {
     // Appearance
@@ -63,6 +63,8 @@ pub struct Prefs {
     pub connectivity: bool,
     pub volume_expose: bool,
     pub remote_input: bool,
+    /// Let paired computers browse files through the phone's SSH server (off by default).
+    pub sftp: bool,
     // Background
     /// Keep connected with the window closed, and start at login.
     pub background: bool,
@@ -135,6 +137,7 @@ impl Default for Prefs {
             connectivity: true,
             volume_expose: true,
             remote_input: true,
+            sftp: false,
             background: false,
             open_with: true,
             lock_timeout: "IMMEDIATELY".into(),
@@ -160,10 +163,6 @@ impl Prefs {
 
 pub fn dir() -> PathBuf {
     gtk::glib::user_config_dir().join(if crate::test_mode() { "linkctrl-test" } else { "linkctrl" })
-}
-
-pub fn cache_dir() -> PathBuf {
-    gtk::glib::user_cache_dir().join(if crate::test_mode() { "linkctrl-test" } else { "linkctrl" })
 }
 
 fn path() -> PathBuf {
@@ -279,6 +278,10 @@ pub fn capabilities(p: &Prefs) -> (Vec<String>, Vec<String>) {
     if p.connectivity {
         inc.push("kdeconnect.connectivity_report.request");
         out.push("kdeconnect.connectivity_report");
+    }
+    if p.sftp {
+        inc.push("kdeconnect.sftp.request");
+        out.push("kdeconnect.sftp");
     }
     let v = |l: Vec<&str>| {
         let mut l: Vec<String> = l.into_iter().map(String::from).collect();

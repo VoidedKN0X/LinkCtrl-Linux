@@ -321,15 +321,15 @@ mod tests {
 
     #[test]
     fn rose_tones() {
-        // Tonal.fromSeed(0xFFFB7185), worked out with the Android formulas.
+        // Tonal.fromSeed(0xFFFB7185), worked out with the Android formulas: rose throughout.
         let d = Tonal::from_seed(SEED, true);
-        assert_eq!(d.background.hex(), "#0F110C");
-        assert_eq!(d.surface.hex(), "#1D2018");
-        assert_eq!(d.primary.hex(), "#D5F2A6");
-        assert_eq!(d.primary_container.hex(), "#4C6228");
+        assert_eq!(d.background.hex(), "#110C0C");
+        assert_eq!(d.surface.hex(), "#201819");
+        assert_eq!(d.primary.hex(), "#F2A6B1");
+        assert_eq!(d.primary_container.hex(), "#622830");
         let l = Tonal::from_seed(SEED, false);
-        assert_eq!(l.background.hex(), "#F9FBF7");
-        assert_eq!(l.primary.hex(), "#608722");
-        assert_eq!(l.highest.hex(), "#E2E7DA");
+        assert_eq!(l.background.hex(), "#FBF7F7");
+        assert_eq!(l.primary.hex(), "#872230");
+        assert_eq!(l.highest.hex(), "#E7DADC");
     }
 }

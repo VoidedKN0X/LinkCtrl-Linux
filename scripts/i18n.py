@@ -192,6 +192,8 @@ def table(crate, res):
             if f.endswith(".rs"):
                 s = open(os.path.join(root, f)).read()
                 used |= set(re.findall(r'(?:crate::i18n::|(?<![A-Za-z0-9_:.]))[tf]\("((?:[^"\\]|\\.)*)"', s))
+                for a, b in re.findall(r'(?:crate::i18n::|(?<![A-Za-z0-9_:.]))p\(\s*"((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"', s):
+                    used |= {a, b}
     a = android(res)
     by_en = {}
     for k, v in a["en"].items():

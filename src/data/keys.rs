@@ -119,20 +119,3 @@ pub fn unb64(s: &str) -> Option<Vec<u8>> {
     base64::engine::general_purpose::STANDARD.decode(s).ok()
 }
 
-/// A saved secret, encrypted with the data key ("" stays "").
-pub fn encrypt_secret(plain: &str) -> anyhow::Result<String> {
-    if plain.is_empty() {
-        return Ok(String::new());
-    }
-    let key = get(DATA, true).ok_or_else(|| anyhow::anyhow!("{}", crate::i18n::t("Couldn't open the keyring.")))?;
-    Ok(b64(&seal(&key, plain.as_bytes())))
-}
-
-/// The saved secret; "" when it can't be decrypted.
-pub fn decrypt_secret(enc: &str) -> String {
-    if enc.is_empty() {
-        return String::new();
-    }
-    let Some(key) = get(DATA, false) else { return String::new() };
-    unb64(enc).and_then(|d| open(&key, &d)).and_then(|p| String::from_utf8(p).ok()).unwrap_or_default()
-}

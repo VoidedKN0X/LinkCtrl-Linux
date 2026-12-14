@@ -1,0 +1,47 @@
+[Desktop Entry]
+Type=Application
+Name=LinkCtrl
+GenericName=Phone and computer link
+GenericName[nl]=Telefoon en computer verbinden
+GenericName[fr]=Lien téléphone et ordinateur
+GenericName[de]=Handy und Computer verbinden
+Comment=Connect this phone with your computer (KDE Connect compatible)
+Comment[nl]=Verbind deze telefoon met je computer (werkt met KDE Connect)
+Comment[fr]=Connectez ce téléphone à votre ordinateur (compatible KDE Connect)
+Comment[de]=Verbinde dieses Handy mit deinem Computer (kompatibel mit KDE Connect)
+Exec=linkctrl
+Icon=com.vknxworks.LinkCtrl
+Terminal=false
+Categories=Network;Utility;GTK;
+Keywords=KDE Connect;GSConnect;Valent;share;clipboard;notifications;remote;touchpad;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;
+Actions=SendFiles;Touchpad;Presenter;Remote;
+
+[Desktop Action SendFiles]
+Name=Send files
+Name[nl]=Bestanden versturen
+Name[fr]=Envoyer des fichiers
+Name[de]=Dateien senden
+Exec=linkctrl --page share
+
+[Desktop Action Touchpad]
+Name=Touchpad
+Name[nl]=Touchpad
+Name[fr]=Pavé tactile
+Name[de]=Touchpad
+Exec=linkctrl --page touchpad
+
+[Desktop Action Presenter]
+Name=Presenter
+Name[nl]=Presentatie
+Name[fr]=Présentation
+Name[de]=Präsentation
+Exec=linkctrl --page presenter
+
+[Desktop Action Remote]
+Name=Media remote
+Name[nl]=Media-afstandsbediening
+Name[fr]=Télécommande multimédia
+Name[de]=Medienfernbedienung
+Exec=linkctrl --page remote

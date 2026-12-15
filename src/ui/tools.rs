@@ -49,7 +49,7 @@ pub fn commands(win: &Window, id: &str) {
     fill();
     runcommand::refresh(win, id);
     let (weak, i) = (list.downgrade(), id.to_string());
-    win.subscribe(move |c| {
+    win.subscribe(&list, move |c| {
         if weak.upgrade().is_none() {
             return false;
         }
@@ -162,7 +162,7 @@ pub fn volume(win: &Window, id: &str) {
     fill();
     volume::refresh(win, id);
     let (weak, i) = (holder.downgrade(), id.to_string());
-    win.subscribe(move |c| {
+    win.subscribe(&holder, move |c| {
         if weak.upgrade().is_none() {
             return false;
         }

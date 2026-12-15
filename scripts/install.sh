@@ -45,7 +45,6 @@ as_user "set -e
   mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/256x256/apps
   install -m 755 '$PWD/linkctrl' ~/.local/bin/linkctrl.new && mv ~/.local/bin/linkctrl.new ~/.local/bin/linkctrl
   sed \"s#^Exec=linkctrl#Exec=\$HOME/.local/bin/linkctrl#\" '$PWD/com.vknxworks.LinkCtrl.desktop' > ~/.local/share/applications/com.vknxworks.LinkCtrl.desktop
-  sed \"s#^Exec=linkctrl#Exec=\$HOME/.local/bin/linkctrl#\" '$PWD/com.vknxworks.LinkCtrl.Share.desktop' > ~/.local/share/applications/com.vknxworks.LinkCtrl.Share.desktop
   install -m 644 '$PWD/com.vknxworks.LinkCtrl.png' ~/.local/share/icons/hicolor/256x256/apps/
   gtk4-update-icon-cache -q -t -f ~/.local/share/icons/hicolor 2>/dev/null || true
   update-desktop-database -q ~/.local/share/applications 2>/dev/null || true"

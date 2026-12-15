@@ -33,7 +33,7 @@ LinkCtrl is not made by or affiliated with KDE.
 - **Share**: send files (several at once, with progress and cancel), text and links; receive files (saved
   in Downloads/LinkCtrl, or a folder you choose; opened when the sender asks), text (to the clipboard) and
   links (a notification with Open, or opened right away). "Share to LinkCtrl" in other apps' share and
-  "Open with" menus, and `linkctrl --share FILE…`.
+  "Open with" menus (once you turn it on in Settings), and `linkctrl --share FILE…`.
 - **Find my phone**: paired devices ring the phone (feedbackd's incoming-call feedback, also in silent
   mode) until you tap "Found it"; ring the other device from here.
 - **Run commands**: run the commands set up on the computer; set up commands on the phone for the

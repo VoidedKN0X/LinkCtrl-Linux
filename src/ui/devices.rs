@@ -214,7 +214,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     fill();
     {
         let weak = col.downgrade();
-        win.subscribe(move |c| {
+        win.subscribe(&col, move |c| {
             if weak.upgrade().is_none() {
                 return false;
             }

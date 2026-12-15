@@ -78,7 +78,7 @@ pub fn open(win: &Window) {
     let sub = gtk::Label::builder().label(t("LinkCtrl is free and open source. Sponsor development on GitHub")).wrap(true).justify(gtk::Justification::Center).css_classes(["dim-label", "caption"]).margin_top(8).build();
     col.append(&sub);
     for s in [f("LinkCtrl {a0} · VKNXWorks", &[("a0", &env!("CARGO_PKG_VERSION"))]).to_uppercase(), "KDE CONNECT · PROTOCOL 8 · TELEMETRY-FREE · AARCH64".to_string()] {
-        col.append(&gtk::Label::builder().label(s).css_classes(["ctrl-label"]).margin_top(10).build());
+        col.append(&gtk::Label::builder().label(s).wrap(true).justify(gtk::Justification::Center).css_classes(["ctrl-label"]).margin_top(10).build());
     }
     let (page, _, _) = widgets::sub_page_with(t("You"), None, "you", &sw, &[]);
     win.push(&page);

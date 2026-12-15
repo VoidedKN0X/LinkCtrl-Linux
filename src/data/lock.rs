@@ -62,7 +62,7 @@ fn store(s: &State) {
     }
     if let Ok(j) = serde_json::to_vec_pretty(s) {
         let tmp = p.with_extension("json.tmp");
-        if std::fs::write(&tmp, j).is_ok() {
+        if crate::data::write_private(&tmp, &j).is_ok() {
             let _ = std::fs::rename(&tmp, &p);
         }
     }

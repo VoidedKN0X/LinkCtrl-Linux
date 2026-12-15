@@ -56,11 +56,13 @@ pub fn icon_button(icon: &str, tooltip: &str) -> gtk::Button {
 }
 
 pub fn primary(label: &str) -> gtk::Button {
-    gtk::Button::builder().label(label).css_classes(["accent-button"]).build()
+    // A long label (a device name, a translation) wraps instead of running past the screen.
+    gtk::Button::builder().child(&gtk::Label::builder().label(label).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).build()).css_classes(["accent-button"]).build()
 }
 
 pub fn secondary(label: &str) -> gtk::Button {
-    gtk::Button::builder().label(label).css_classes(["outline-button"]).build()
+    // A long label (a device name, a translation) wraps instead of running past the screen.
+    gtk::Button::builder().child(&gtk::Label::builder().label(label).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).build()).css_classes(["outline-button"]).build()
 }
 
 /// A row of pill buttons, one of them chosen (Quick save, send mode).
@@ -69,7 +71,8 @@ pub fn segment(options: &[(&str, String)], selected: &str, on_pick: impl Fn(&str
     let on_pick = std::rc::Rc::new(on_pick);
     let mut first: Option<gtk::ToggleButton> = None;
     for (key, label) in options {
-        let tb = gtk::ToggleButton::builder().label(label.as_str()).active(*key == selected).css_classes(["seg"]).build();
+        // The label shortens (…) rather than widen the row past the screen with large text.
+        let tb = gtk::ToggleButton::builder().child(&gtk::Label::builder().label(label.as_str()).ellipsize(gtk::pango::EllipsizeMode::End).build()).tooltip_text(label.as_str()).active(*key == selected).css_classes(["seg"]).build();
         if let Some(f) = &first {
             tb.set_group(Some(f));
         } else {
@@ -214,7 +217,8 @@ pub fn choice_row(parent: &impl IsA<gtk::Widget>, title: &str, icon: Option<&str
             } else {
                 group = Some(cb.clone());
             }
-            let row = adw::ActionRow::builder().title(glib_escape(label)).activatable_widget(&cb).build();
+            let row = adw::ActionRow::builder().title(glib_escape(label)).build();
+            crate::ui::widgets::activates(&row, &cb);
             row.add_prefix(&cb);
             let (k, on, value, label, d2, sel) = (k.clone(), on.clone(), value.clone(), label.clone(), d.clone(), selected.clone());
             cb.connect_toggled(move |cb| {
@@ -284,4 +288,16 @@ pub fn nav_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, on: impl
     r.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
     r.connect_activated(move |_| on());
     r
+}
+
+/// Makes `row` toggle `w` when tapped, like AdwActionRow's activatable-widget, without the handler
+/// ids libadwaita keeps on `w` (they'd be gone once a closed screen is released: GLib criticals).
+pub fn activates(row: &adw::ActionRow, w: &impl IsA<gtk::Widget>) {
+    row.set_activatable(true);
+    let w = w.downgrade();
+    row.connect_activated(move |_| {
+        if let Some(w) = w.upgrade() {
+            w.activate();
+        }
+    });
 }

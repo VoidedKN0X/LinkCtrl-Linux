@@ -93,7 +93,7 @@ fn addresses(win: &Window) {
     }
     col.append(&add);
     let weak = list.downgrade();
-    win.subscribe(move |c| {
+    win.subscribe(&list, move |c| {
         if weak.upgrade().is_none() {
             return false;
         }
@@ -267,7 +267,7 @@ pub fn local_commands(win: &Window) {
     }
     col.append(&add);
     let weak = list.downgrade();
-    win.subscribe(move |c| {
+    win.subscribe(&list, move |c| {
         if weak.upgrade().is_none() {
             return false;
         }
@@ -517,7 +517,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     // The lock rows depend on whether the lock is on: rebuild this tab when that changes.
     let weak = col.downgrade();
     let was = std::cell::Cell::new(lock::enabled());
-    win.subscribe(move |c| {
+    win.subscribe(&col, move |c| {
         if weak.upgrade().is_none() {
             return false;
         }

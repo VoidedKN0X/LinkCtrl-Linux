@@ -139,7 +139,7 @@ impl Default for Prefs {
             remote_input: true,
             sftp: false,
             background: false,
-            open_with: true,
+            open_with: false,
             lock_timeout: "IMMEDIATELY".into(),
             touchpad_speed: 1.0,
             touchpad_scroll_reverse: false,
@@ -188,7 +188,7 @@ fn save_file(p: &Prefs) {
     }
     if let Ok(j) = serde_json::to_vec_pretty(p) {
         let tmp = path.with_extension("json.tmp");
-        if std::fs::write(&tmp, j).is_ok() {
+        if crate::data::write_private(&tmp, &j).is_ok() {
             let _ = std::fs::rename(&tmp, &path);
         }
     }

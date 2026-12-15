@@ -52,6 +52,6 @@ pub fn load_or_create() -> (Identity, bool) {
     if let Some(d) = p.parent() {
         let _ = std::fs::create_dir_all(d);
     }
-    let ok = serde_json::to_vec_pretty(&s).ok().map(|j| std::fs::write(&p, j).is_ok()).unwrap_or(false);
+    let ok = serde_json::to_vec_pretty(&s).ok().map(|j| crate::data::write_private(&p, &j).is_ok()).unwrap_or(false);
     (id, ok)
 }

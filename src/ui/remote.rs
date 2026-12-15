@@ -272,40 +272,53 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
         }
     };
     rebuild();
+    // The position moves on while something plays and the tab is on screen: a 1 s tick then, none
+    // otherwise (no wake-ups while idle).
+    let tick: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
+    let playing = |w: &Window| target(w).and_then(|id| w.i().media.borrow().get(&id).and_then(|r| r.player().map(|p| p.playing))).unwrap_or(false);
+    let start_tick: Rc<dyn Fn()> = {
+        let (w, media, tick, sw) = (win.clone(), media.clone(), tick.clone(), sw.downgrade());
+        Rc::new(move || {
+            if tick.borrow().is_some() || !sw.upgrade().is_some_and(|s| s.is_mapped()) || !playing(&w) {
+                return;
+            }
+            let (w, media, tick2) = (w.clone(), media.clone(), tick.clone());
+            let src = glib::timeout_add_seconds_local(1, move || {
+                if !playing(&w) {
+                    tick2.take();
+                    return glib::ControlFlow::Break;
+                }
+                update_media(&w, &media);
+                glib::ControlFlow::Continue
+            });
+            tick.replace(Some(src));
+        })
+    };
     {
         let (weak, media, w) = (col.downgrade(), media.clone(), win.clone());
-        let rebuild = rebuild.clone();
-        win.subscribe(move |c| {
+        let (rebuild, start_tick) = (rebuild.clone(), start_tick.clone());
+        win.subscribe(&col, move |c| {
             if weak.upgrade().is_none() {
                 return false;
             }
             match c {
                 Changed::Devices | Changed::Device(_) => rebuild(),
-                Changed::Media(id) if target(&w).as_deref() == Some(id.as_str()) => update_media(&w, &media),
+                Changed::Media(id) if target(&w).as_deref() == Some(id.as_str()) => {
+                    update_media(&w, &media);
+                    start_tick();
+                }
                 _ => {}
             }
             true
         });
     }
-    // The position moves on while playing, only while the tab is on screen (no wake-ups otherwise).
-    let tick: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
     {
-        let (w, media, tick2) = (win.clone(), media.clone(), tick.clone());
+        let w = win.clone();
         sw.connect_map(move |_| {
             if let Some(id) = target(&w) {
                 mpris::refresh(&w, &id);
             }
-            let (w, media) = (w.clone(), media.clone());
-            let src = glib::timeout_add_seconds_local(1, move || {
-                let playing = target(&w).and_then(|id| w.i().media.borrow().get(&id).and_then(|r| r.player().map(|p| p.playing))).unwrap_or(false);
-                if playing {
-                    update_media(&w, &media);
-                }
-                glib::ControlFlow::Continue
-            });
-            if let Some(old) = tick2.replace(Some(src)) {
-                old.remove();
-            }
+            start_tick();
         });
     }
     sw.connect_unmap(move |_| {

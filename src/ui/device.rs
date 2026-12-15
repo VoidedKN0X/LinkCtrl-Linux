@@ -255,7 +255,7 @@ pub fn open(win: &Window, id: &str) {
     fill(win, id, &col, &title, &sub);
     let (w, i) = (win.clone(), id.to_string());
     let weak = col.downgrade();
-    win.subscribe(move |c| {
+    win.subscribe(&col, move |c| {
         let Some(col) = weak.upgrade() else { return false };
         if matches!(c, Changed::Device(x) if *x == i) {
             fill(&w, &i, &col, &title, &sub);

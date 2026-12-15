@@ -93,7 +93,7 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .ctrl-meta { font-family: monospace; font-size: 9pt; color: var(--ctrl-muted); }
 /* Choice pills (Quick save, send mode): the raised tone, the chosen one a soft accent pill like the selected tab. */
 .ctrl-segment { background: var(--ctrl-raised); border-radius: 999px; padding: 4px; }
-.ctrl-segment > button { border-radius: 999px; min-height: 38px; background: transparent; color: var(--ctrl-muted); font-weight: 600; box-shadow: none; }
+.ctrl-segment > button { border-radius: 999px; min-height: 38px; padding: 0 6px; background: transparent; color: var(--ctrl-muted); font-weight: 600; box-shadow: none; }
 .ctrl-segment > button:checked { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); }
 /* The four pick tiles on Send. */
 .ctrl-pick { border-radius: 22px; background: var(--card-bg-color); padding: 14px 4px 12px 4px; min-height: 76px; }
@@ -124,7 +124,7 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 
 /* LinkCtrl: the touchpad, keys, media and stats */
 .touchpad { background: var(--card-bg-color); border-radius: 28px; min-height: 240px; border: 1px solid var(--ctrl-border); }
-button.key { min-height: 40px; padding: 0 4px; border-radius: 12px; background: var(--ctrl-raised); font-weight: 600; font-size: 9.75pt; }
+button.key { min-height: 40px; padding: 0 1px; min-width: 0; border-radius: 12px; background: var(--ctrl-raised); font-weight: 600; font-size: 9.75pt; }
 button.key:checked { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); }
 .album-art { border-radius: 22px; }
 image.album-art-empty { min-width: 120px; min-height: 120px; border-radius: 22px; background: var(--ctrl-raised); -gtk-icon-size: 48px; color: var(--ctrl-muted); }

@@ -255,7 +255,8 @@ fn keyboard(win: &Window, id: &str) -> gtk::Box {
         b.upcast::<gtk::Widget>()
     };
     let row = |items: Vec<gtk::Widget>| {
-        let r = gtk::Box::builder().spacing(6).homogeneous(true).build();
+        // Six keys a row fit beside each other at 1.25 text too (no room to spare at 372 px).
+        let r = gtk::Box::builder().spacing(4).homogeneous(true).build();
         for i in items {
             r.append(&i);
         }

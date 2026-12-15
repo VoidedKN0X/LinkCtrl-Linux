@@ -147,6 +147,11 @@ fn startup(app: &adw::Application) {
     if let Some(display) = gtk::gdk::Display::default() {
         gtk::IconTheme::for_display(&display).add_resource_path(&format!("{RES}/icons"));
     }
+    // Test hook: CTRL_FONT_SCALE=1.25 scales every text like the phone's text size setting.
+    #[cfg(feature = "testhooks")]
+    if let (Some(s), Some(st)) = (hook!("CTRL_FONT_SCALE").ok().and_then(|v| v.parse::<f64>().ok()), gtk::Settings::default()) {
+        st.set_gtk_xft_dpi((96.0 * 1024.0 * s) as i32);
+    }
     theme::init(RES, &p.theme, p.system_accent, p.reduce_transparency);
     if !test_mode() {
         data::integration::set_open_with(p.open_with);

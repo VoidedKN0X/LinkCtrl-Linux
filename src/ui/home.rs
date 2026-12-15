@@ -69,7 +69,7 @@ pub fn select_tab(name: &str) {
 
 /// A main tab: the wordmark on the left, `actions` on the right, then the content.
 fn tab(content: &impl IsA<gtk::Widget>, actions: &[&gtk::Widget]) -> adw::ToolbarView {
-    let hb = adw::HeaderBar::builder().show_title(false).css_classes(["send-top"]).build();
+    let hb = adw::HeaderBar::builder().show_title(false).show_start_title_buttons(false).show_end_title_buttons(false).css_classes(["send-top"]).build();
     hb.pack_start(&gtk::Label::builder().label("LinkCtrl").css_classes(["wordmark"]).build());
     for a in actions.iter().rev() {
         hb.pack_end(*a);

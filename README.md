@@ -10,6 +10,14 @@ Ctrl Tonal look (seed colour rose #FB7185).
 
 LinkCtrl is not made by or affiliated with KDE.
 
+## Screenshots
+
+<p>
+  <img src="data/screenshots/1-devices.png" width="200" alt="This phone and its paired computers">
+  <img src="data/screenshots/2-device.png" width="200" alt="Send files, text and the clipboard, control media and more">
+  <img src="data/screenshots/3-remote.png" width="200" alt="Remote control for the computer">
+</p>
+
 ## Features
 
 **Connection and pairing**

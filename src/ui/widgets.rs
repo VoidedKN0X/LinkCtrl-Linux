@@ -137,12 +137,12 @@ pub fn sub_page(title: &str, tag: &str, content: &impl IsA<gtk::Widget>, actions
     sub_page_with(title, None, tag, content, actions).0
 }
 
-pub fn sub_page_with(title: &str, subtitle: Option<&str>, tag: &str, content: &impl IsA<gtk::Widget>, actions: &[&gtk::Widget]) -> (adw::NavigationPage, gtk::Label, gtk::Label) {
+pub fn sub_page_with(title: &str, subtitle: Option<&str>, _tag: &str, content: &impl IsA<gtk::Widget>, actions: &[&gtk::Widget]) -> (adw::NavigationPage, gtk::Label, gtk::Label) {
     let (hb, tl, sub) = back_bar(title, subtitle, actions);
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&hb);
     tv.set_content(Some(content));
-    (adw::NavigationPage::builder().title(title).tag(tag).child(&tv).build(), tl, sub)
+    (adw::NavigationPage::builder().title(title).child(&tv).build(), tl, sub)
 }
 
 /// Asks before doing something that can't be undone.

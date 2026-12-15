@@ -314,7 +314,7 @@ pub fn lock_screen(win: &Window) {
         p.confirm.connect_clicked(move |_| submit());
     }
     let finger = gtk::Button::builder().css_classes(["pill"]).build();
-    finger.set_child(Some(&adw::ButtonContent::builder().icon_name("auth-fingerprint-symbolic").label(t("Use fingerprint")).build()));
+    finger.set_child(Some(&adw::ButtonContent::builder().icon_name("auth-fingerprint-symbolic").label(t("Use fingerprint")).can_shrink(true).build()));
     let bio = lock::biometric_enabled() && !lock::pin_required();
     finger.set_visible(bio);
     p.bottom.append(&finger);
@@ -434,7 +434,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     };
     p.set_message(&message(), false);
     p.show_dots(0);
-    let page = adw::NavigationPage::builder().title(title).tag("pin").child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
+    let page = adw::NavigationPage::builder().title(title).child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
     let done = Rc::new(done);
     let wrong: Rc<dyn Fn(&str)> = {
         let p = p.clone();

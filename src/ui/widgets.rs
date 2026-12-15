@@ -258,7 +258,9 @@ pub fn dot(on: bool) -> gtk::Box {
 pub fn pick(icon: &str, label: &str) -> gtk::Button {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
     b.append(&gtk::Image::from_icon_name(icon));
-    b.append(&gtk::Label::builder().label(label).wrap(true).justify(gtk::Justification::Center).max_width_chars(12).build());
+    // Two lines at most, a word too long for the tile broken where needed (as on Android): a whole
+    // "Zwischenablage" made the three tiles of a row wider than the phone.
+    b.append(&gtk::Label::builder().label(label).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).max_width_chars(12).build());
     gtk::Button::builder().child(&b).css_classes(["ctrl-pick"]).hexpand(true).build()
 }
 

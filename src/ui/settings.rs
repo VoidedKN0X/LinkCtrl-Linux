@@ -315,7 +315,8 @@ fn background_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
     let fw = crate::ui::devices::firewall_open();
     let fw_text = match fw {
         Some(true) => t("KDE Connect's ports (1714–1764) are open in the firewall.").to_string(),
-        Some(false) => f("Closed: other devices can't connect. Run once in LinkCtrl's install folder: {cmd}", &[("cmd", &crate::ui::devices::FIREWALL_CMD)]),
+        Some(false) if crate::ui::devices::packaged() => f("Closed: other devices can't connect. Run once: {cmd}", &[("cmd", &crate::ui::devices::firewall_cmd())]),
+        Some(false) => f("Closed: other devices can't connect. Run once in LinkCtrl's install folder: {cmd}", &[("cmd", &crate::ui::devices::firewall_cmd())]),
         None => t("This system has no nftables rules folder; check your firewall lets UDP and TCP 1714–1764 in.").to_string(),
     };
     let r = row(Some("network-wired-symbolic"), t("Firewall"), Some(&fw_text));

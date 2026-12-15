@@ -351,5 +351,7 @@
 "{n} command": "{n} commando",
 "{n} commands": "{n} commando's",
 "{n} device connected": "{n} apparaat verbonden",
-"{n} devices connected": "{n} apparaten verbonden"
+"{n} devices connected": "{n} apparaten verbonden",
+"Other devices can't reach this phone until its firewall lets KDE Connect's ports in (1714–1764). Run this once:": "Andere apparaten kunnen deze telefoon niet bereiken tot de firewall de poorten van KDE Connect (1714–1764) doorlaat. Voer dit één keer uit:",
+"Closed: other devices can't connect. Run once: {cmd}": "Dicht: andere apparaten kunnen niet verbinden. Voer één keer uit: {cmd}"
 }

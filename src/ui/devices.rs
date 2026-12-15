@@ -24,7 +24,15 @@ pub fn firewall_open() -> Option<bool> {
     Some(found)
 }
 
-pub const FIREWALL_CMD: &str = "sudo sh install.sh --open-ports";
+/// Installed from the linkctrl package (in /usr) rather than with install.sh.
+pub fn packaged() -> bool {
+    std::env::current_exe().is_ok_and(|p| p.starts_with("/usr/"))
+}
+
+/// The command that opens KDE Connect's ports: the package's helper, or install.sh's option.
+pub fn firewall_cmd() -> &'static str {
+    if packaged() { "sudo linkctrl-firewall open" } else { "sudo sh install.sh --open-ports" }
+}
 
 pub fn subtitle(d: &Dev) -> String {
     let mut parts = vec![];
@@ -114,14 +122,14 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     // The firewall card, when postmarketOS' firewall has no rule for KDE Connect.
     let fw = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).css_classes(["ctrl-card"]).margin_top(16).visible(false).build();
     fw.append(&gtk::Label::builder().label(t("The firewall blocks KDE Connect")).xalign(0.0).wrap(true).css_classes(["heading"]).build());
-    fw.append(&gtk::Label::builder().label(t("Other devices can't reach this phone until its firewall lets KDE Connect's ports in (1714–1764). Run this once in the folder you installed LinkCtrl from:")).xalign(0.0).wrap(true).css_classes(["dim-label"]).build());
+    fw.append(&gtk::Label::builder().label(if packaged() { t("Other devices can't reach this phone until its firewall lets KDE Connect's ports in (1714–1764). Run this once:") } else { t("Other devices can't reach this phone until its firewall lets KDE Connect's ports in (1714–1764). Run this once in the folder you installed LinkCtrl from:") }).xalign(0.0).wrap(true).css_classes(["dim-label"]).build());
     let cmd_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    cmd_row.append(&gtk::Label::builder().label(FIREWALL_CMD).xalign(0.0).hexpand(true).selectable(true).wrap(true).css_classes(["mono-strong"]).build());
+    cmd_row.append(&gtk::Label::builder().label(firewall_cmd()).xalign(0.0).hexpand(true).selectable(true).wrap(true).css_classes(["mono-strong"]).build());
     let copy = widgets::icon_button("edit-copy-symbolic", t("Copy"));
     {
         let w = win.clone();
         copy.connect_clicked(move |_| {
-            w.widget().clipboard().set_text(FIREWALL_CMD);
+            w.widget().clipboard().set_text(firewall_cmd());
             w.toast(t("Copied"));
         });
     }

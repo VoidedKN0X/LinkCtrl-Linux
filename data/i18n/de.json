@@ -351,5 +351,7 @@
 "{n} command": "{n} Befehl",
 "{n} commands": "{n} Befehle",
 "{n} device connected": "{n} Gerät verbunden",
-"{n} devices connected": "{n} Geräte verbunden"
+"{n} devices connected": "{n} Geräte verbunden",
+"Other devices can't reach this phone until its firewall lets KDE Connect's ports in (1714–1764). Run this once:": "Andere Geräte erreichen dieses Handy erst, wenn seine Firewall die Ports von KDE Connect (1714–1764) durchlässt. Führe das einmal aus:",
+"Closed: other devices can't connect. Run once: {cmd}": "Geschlossen: Andere Geräte können sich nicht verbinden. Führe einmal aus: {cmd}"
 }

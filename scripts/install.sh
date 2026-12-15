@@ -17,6 +17,13 @@ U=${SUDO_USER:-$(id -un)}
 RULE=/etc/nftables.d/60_linkctrl.nft
 
 reload_fw() {
+    # Check the whole rule set with the new file first: a file nft can't read makes the reload fail,
+    # and the restart after it would flush the firewall and leave it empty (also at every boot).
+    if command -v nft >/dev/null 2>&1 && [ -f /etc/nftables.nft ] && ! nft -c -f /etc/nftables.nft >/dev/null; then
+        rm -f "$RULE"
+        echo "nftables refused the rule set with this file; the firewall was not reloaded." >&2
+        exit 1
+    fi
     if command -v systemctl >/dev/null 2>&1 && systemctl is-active -q nftables; then systemctl reload nftables || systemctl restart nftables
     elif command -v rc-service >/dev/null 2>&1; then rc-service nftables reload
     else nft -f /etc/nftables.nft; fi

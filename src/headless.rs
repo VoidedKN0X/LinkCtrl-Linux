@@ -56,6 +56,7 @@ async fn main(e: Arc<net::Engine>, rx: async_channel::Receiver<Event>) -> i32 {
                 println!("PAIRED {} {:?} key-was={}", i.id, i.name, net::tls::fingerprint(&i.cert));
                 let (ip, port) = (i.addr.ip().to_string(), i.tcp_port);
                 devices::update(&i.id, |k| {
+                    k.start_pairing();
                     k.name = i.name.clone();
                     k.kind = i.kind.clone();
                     k.cert = crate::data::keys::b64(&i.cert);

@@ -199,9 +199,19 @@ impl Window {
     pub fn active(&self) -> bool {
         self.0.win.is_visible() && self.0.win.is_active()
     }
+    /// Messages sit above the floating tab bar while the tabs show, not on it.
+    fn lift_toasts(&self) {
+        if self.0.nav.visible_page().and_then(|p| p.tag()).is_some_and(|t| t == "home") {
+            self.0.toasts.add_css_class("above-bar");
+        } else {
+            self.0.toasts.remove_css_class("above-bar");
+        }
+    }
     pub fn toast(&self, text: &str) {
-        let toast = adw::Toast::new(text);
+        // Plain text: a "&" or "<" in it isn't markup (the message stayed empty).
+        let toast = adw::Toast::builder().title(text).use_markup(false).build();
         toast.set_timeout(3);
+        self.lift_toasts();
         self.0.toasts.add_toast(toast);
     }
 
@@ -312,7 +322,9 @@ impl Window {
             Event::Paired(info) => {
                 let id = info.id.clone();
                 let (ip, port, name) = (info.addr.ip().to_string(), info.tcp_port, info.name.clone());
+                let mut new = false;
                 devices::update(&id, |k| {
+                    new = k.start_pairing();
                     k.name = info.name.clone();
                     k.kind = info.kind.clone();
                     k.cert = crate::data::keys::b64(&info.cert);
@@ -328,7 +340,15 @@ impl Window {
                 });
                 self.close_pair_dialog(&id);
                 self.0.app.withdraw_notification(&format!("pair-{id}"));
-                self.toast(&f("Paired with {name}", &[("name", &name)]));
+                if new {
+                    // Said once, at pairing: what is off for this device and where to switch it on.
+                    let d = adw::AlertDialog::new(Some(&f("Paired with {name}", &[("name", &name)])), Some(t("Messages, contacts, remote input, running commands and the clipboard are off for this device. Switch on what you want on its page, under \"Plugins\".")));
+                    d.add_responses(&[("ok", t("OK"))]);
+                    d.set_default_response(Some("ok"));
+                    d.present(Some(self.widget()));
+                } else {
+                    self.toast(&f("Paired with {name}", &[("name", &name)]));
+                }
                 self.refresh_config();
                 plugins::connected(self, &id);
                 self.changed(Changed::Devices);

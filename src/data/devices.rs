@@ -33,6 +33,27 @@ impl Known {
     }
 }
 
+/// What a newly paired device may not do until you switch it on for it (its page, "What it may do"):
+/// reading and sending text messages, reading your contacts, moving the pointer and typing, running
+/// your commands, and the clipboard. A device paired before this keeps its switches.
+pub const OFF_AT_PAIRING: [&str; 5] = ["sms", "contacts", "input", "runcommand", "clipboard"];
+
+impl Known {
+    /// Call when a pairing is recorded: one that is new starts with [OFF_AT_PAIRING] off. Says
+    /// whether it was new.
+    pub fn start_pairing(&mut self) -> bool {
+        let new = self.cert.is_empty();
+        if new {
+            for p in OFF_AT_PAIRING {
+                if self.enabled(p) {
+                    self.disabled.push(p.to_string());
+                }
+            }
+        }
+        new
+    }
+}
+
 fn path() -> std::path::PathBuf {
     crate::data::prefs::dir().join("devices.json")
 }
@@ -92,3 +113,26 @@ pub fn trusted() -> HashMap<String, Vec<u8>> {
     list().into_iter().filter(|k| !k.cert.is_empty()).map(|k| (k.id.clone(), k.cert_der())).collect()
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_pairing_starts_with_the_powerful_plugins_off() {
+        let mut k = Known { id: "a".into(), ..Default::default() };
+        assert!(k.start_pairing());
+        for p in OFF_AT_PAIRING {
+            assert!(!k.enabled(p), "{p}");
+        }
+        assert!(k.enabled("battery") && k.enabled("share") && k.enabled("notifications"));
+    }
+
+    #[test]
+    fn a_device_paired_before_keeps_its_switches() {
+        let mut k = Known { id: "a".into(), cert: "AAAA".into(), disabled: vec!["sms".into()], ..Default::default() };
+        assert!(!k.start_pairing());
+        assert_eq!(k.disabled, vec!["sms".to_string()]);
+        assert!(k.enabled("contacts") && k.enabled("input"));
+    }
+}

@@ -134,3 +134,5 @@ button.media-play image { -gtk-icon-size: 28px; }
 .stat-value { font-size: 21pt; font-weight: 700; letter-spacing: -0.5px; }
 image.ring-icon { color: var(--accent-color); }
 button.key.mouse-button { min-height: 48px; font-size: 10.5pt; }
+/* Messages above the floating tab bar. */
+toastoverlay.above-bar > toast { margin-bottom: 76px; }

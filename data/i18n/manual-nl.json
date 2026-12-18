@@ -337,5 +337,6 @@
  "Run in the background": "Op de achtergrond draaien",
  "Keeps paired devices connected while LinkCtrl is closed and starts it at login; it only wakes up when something arrives. Off: devices connect only while it's open.": "Houdt gekoppelde apparaten verbonden terwijl LinkCtrl gesloten is en start het bij het aanmelden; het wordt alleen wakker als er iets binnenkomt. Uit: apparaten verbinden alleen terwijl het open is.",
  "Other devices can't reach this phone until its firewall lets KDE Connect's ports in (1714–1764). Run this once:": "Andere apparaten kunnen deze telefoon niet bereiken tot de firewall de poorten van KDE Connect (1714–1764) doorlaat. Voer dit één keer uit:",
- "Closed: other devices can't connect. Run once: {cmd}": "Dicht: andere apparaten kunnen niet verbinden. Voer één keer uit: {cmd}"
+ "Closed: other devices can't connect. Run once: {cmd}": "Dicht: andere apparaten kunnen niet verbinden. Voer één keer uit: {cmd}",
+ "Messages, contacts, remote input, running commands and the clipboard are off for this device. Switch on what you want on its page, under \"Plugins\".": "Berichten, contacten, bediening op afstand, opdrachten uitvoeren en het klembord staan uit voor dit apparaat. Zet aan wat je wilt op de pagina van het apparaat, onder \"Plug-ins\"."
 }

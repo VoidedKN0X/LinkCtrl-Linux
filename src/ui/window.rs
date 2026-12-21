@@ -114,9 +114,6 @@ impl Window {
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
         let win = adw::ApplicationWindow::builder().application(app).title("LinkCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
-        if crate::test_mode() {
-            win.add_css_class("devel");
-        }
         let mut map = BTreeMap::new();
         for k in devices::list() {
             map.insert(k.id.clone(), Dev { id: k.id.clone(), name: k.name.clone(), kind: k.kind.clone(), paired: true, connected: false, pair: PairState::Paired, key: None, battery: None, addr: k.last_ip.clone(), info: None });

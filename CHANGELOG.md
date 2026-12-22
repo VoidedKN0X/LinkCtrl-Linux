@@ -4,6 +4,10 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.7 (2026-12-22)
+
+Tapping the tab you are already on scrolls its page back to the top. Messages at the bottom of the screen wrap instead of being cut off. More automatic tests of pairing and file transfer.
+
 ## v1.0.6 (2026-12-18)
 
 The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar. A newly paired computer can no longer read your messages and contacts, control the pointer, run your commands or use the clipboard until you switch that on for it (its page, Plugins). Computers you paired before keep their switches.

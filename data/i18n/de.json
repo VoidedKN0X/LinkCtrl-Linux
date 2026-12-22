@@ -363,5 +363,10 @@
 "The port is already in use": "Der Port wird bereits verwendet",
 "The other device refused the connection": "Das andere Gerät hat die Verbindung abgelehnt",
 "The other device didn't answer": "Das andere Gerät hat nicht geantwortet",
-"The other device's name wasn't found": "Der Name des anderen Geräts wurde nicht gefunden"
+"The other device's name wasn't found": "Der Name des anderen Geräts wurde nicht gefunden",
+"Cancelled": "Abgebrochen",
+"The other device's certificate isn't the one it was paired with": "Das Zertifikat des anderen Geräts ist nicht das, mit dem es gekoppelt wurde",
+"No free port for the transfer": "Kein freier Port für die Übertragung",
+"The device isn't connected": "Das Gerät ist nicht verbunden",
+"The other device didn't fetch the file": "Das andere Gerät hat die Datei nicht abgeholt"
 }

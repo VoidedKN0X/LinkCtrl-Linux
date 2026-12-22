@@ -341,5 +341,12 @@
  "Keeps paired devices connected while LinkCtrl is closed and starts it at login; it only wakes up when something arrives. Off: devices connect only while it's open.": "Garde les appareils associés connectés quand LinkCtrl est fermé et le lance à la connexion ; il ne se réveille que lorsque quelque chose arrive. Désactivé : les appareils ne se connectent que lorsqu'il est ouvert.",
  "Other devices can't reach this phone until its firewall lets KDE Connect's ports in (1714–1764). Run this once:": "Les autres appareils ne peuvent pas joindre ce téléphone tant que son pare-feu ne laisse pas passer les ports de KDE Connect (1714–1764). Exécutez ceci une fois :",
  "Closed: other devices can't connect. Run once: {cmd}": "Fermé : les autres appareils ne peuvent pas se connecter. Exécutez une fois : {cmd}",
- "Messages, contacts, remote input, running commands and the clipboard are off for this device. Switch on what you want on its page, under \"Plugins\".": "Les messages, les contacts, la commande à distance, l’exécution de commandes et le presse-papiers sont désactivés pour cet appareil. Activez ce que vous voulez sur sa page, sous « Plugins »."
+ "Messages, contacts, remote input, running commands and the clipboard are off for this device. Switch on what you want on its page, under \"Plugins\".": "Les messages, les contacts, la commande à distance, l’exécution de commandes et le presse-papiers sont désactivés pour cet appareil. Activez ce que vous voulez sur sa page, sous « Plugins ».",
+ "Cancelled": "Annulé",
+ "The other device's certificate isn't the one it was paired with": "Le certificat de l'autre appareil n'est pas celui de l'association",
+ "No free port for the transfer": "Aucun port libre pour le transfert",
+ "The device isn't connected": "L'appareil n'est pas connecté",
+ "The other device didn't fetch the file": "L'autre appareil n'a pas récupéré le fichier",
+ "The other device didn't answer": "L'autre appareil n'a pas répondu",
+ "The other device refused the connection": "L'autre appareil a refusé la connexion"
 }

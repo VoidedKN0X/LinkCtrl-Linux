@@ -339,5 +339,12 @@
  "Keeps paired devices connected while LinkCtrl is closed and starts it at login; it only wakes up when something arrives. Off: devices connect only while it's open.": "Hält gekoppelte Geräte verbunden, während LinkCtrl geschlossen ist, und startet es bei der Anmeldung; es wird nur aktiv, wenn etwas ankommt. Aus: Geräte verbinden sich nur, solange es geöffnet ist.",
  "Other devices can't reach this phone until its firewall lets KDE Connect's ports in (1714–1764). Run this once:": "Andere Geräte erreichen dieses Handy erst, wenn seine Firewall die Ports von KDE Connect (1714–1764) durchlässt. Führe das einmal aus:",
  "Closed: other devices can't connect. Run once: {cmd}": "Geschlossen: Andere Geräte können sich nicht verbinden. Führe einmal aus: {cmd}",
- "Messages, contacts, remote input, running commands and the clipboard are off for this device. Switch on what you want on its page, under \"Plugins\".": "Nachrichten, Kontakte, Fernsteuerung, das Ausführen von Befehlen und die Zwischenablage sind für dieses Gerät aus. Schalte auf seiner Seite unter „Plugins“ ein, was du möchtest."
+ "Messages, contacts, remote input, running commands and the clipboard are off for this device. Switch on what you want on its page, under \"Plugins\".": "Nachrichten, Kontakte, Fernsteuerung, das Ausführen von Befehlen und die Zwischenablage sind für dieses Gerät aus. Schalte auf seiner Seite unter „Plugins“ ein, was du möchtest.",
+ "Cancelled": "Abgebrochen",
+ "The other device's certificate isn't the one it was paired with": "Das Zertifikat des anderen Geräts ist nicht das, mit dem es gekoppelt wurde",
+ "No free port for the transfer": "Kein freier Port für die Übertragung",
+ "The device isn't connected": "Das Gerät ist nicht verbunden",
+ "The other device didn't fetch the file": "Das andere Gerät hat die Datei nicht abgeholt",
+ "The other device didn't answer": "Das andere Gerät hat nicht geantwortet",
+ "The other device refused the connection": "Das andere Gerät hat die Verbindung abgelehnt"
 }

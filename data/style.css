@@ -96,7 +96,7 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .ctrl-segment > button { border-radius: 999px; min-height: 38px; padding: 0 6px; background: transparent; color: var(--ctrl-muted); font-weight: 600; box-shadow: none; }
 .ctrl-segment > button:checked { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); }
 /* The four pick tiles on Send. */
-.ctrl-pick { border-radius: 22px; background: var(--card-bg-color); padding: 14px 4px 12px 4px; min-height: 76px; }
+.ctrl-pick { border-radius: 22px; background: var(--card-bg-color); padding: 14px 4px; min-height: 48px; }
 .ctrl-pick image { -gtk-icon-size: 22px; color: var(--accent-color); }
 .ctrl-pick label { font-size: 9.75pt; font-weight: 600; }
 /* Chips and status (CtrlChip, CtrlStatus) */

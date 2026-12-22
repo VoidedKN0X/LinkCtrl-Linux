@@ -256,7 +256,8 @@ pub fn dot(on: bool) -> gtk::Box {
 
 /// A tile with an icon over a label, for a grid of actions (the pick tiles).
 pub fn pick(icon: &str, label: &str) -> gtk::Button {
-    let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    // Centred: beside a tile with a label of two lines, one line stands in the middle.
+    let b = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).valign(gtk::Align::Center).build();
     b.append(&gtk::Image::from_icon_name(icon));
     // Two lines at most, a word too long for the tile broken where needed (as on Android): a whole
     // "Zwischenablage" made the three tiles of a row wider than the phone.

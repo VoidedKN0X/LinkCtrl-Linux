@@ -561,10 +561,12 @@ impl Window {
                     self.toast(&f("Sent to {name}", &[("name", &name)]));
                 }
             }
+            // You stopped it yourself: nothing failed.
+            (TransferState::Failed(err), _) if err == t("Cancelled") => self.0.app.withdraw_notification(&nid),
             (TransferState::Failed(err), incoming) => {
                 let title = if incoming { f("Receiving from {name} failed", &[("name", &name)]) } else { f("Sending to {name} failed", &[("name", &name)]) };
                 if self.active() {
-                    self.toast(&title);
+                    self.toast(&format!("{title}: {err}"));
                     self.0.app.withdraw_notification(&nid);
                 } else {
                     let n = gio::Notification::new(&title);

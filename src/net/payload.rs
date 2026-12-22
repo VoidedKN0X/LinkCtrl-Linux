@@ -46,6 +46,18 @@ pub fn unique_path(dir: &Path, name: &str) -> PathBuf {
     unreachable!()
 }
 
+/// Why a transfer failed, in plain words. (The series' words say "the server": here it's a device.)
+fn reason(err: &anyhow::Error) -> String {
+    let why = crate::plain::cause(&format!("{err:#}"));
+    if why == crate::i18n::t("The server didn't answer") {
+        crate::i18n::t("The other device didn't answer").into()
+    } else if why == crate::i18n::t("The server refused the connection") {
+        crate::i18n::t("The other device refused the connection").into()
+    } else {
+        why
+    }
+}
+
 async fn connect_tls(e: &Engine, device: &str, addr: SocketAddr) -> anyhow::Result<tokio_rustls::client::TlsStream<TcpStream>> {
     let tcp = tokio::time::timeout(Duration::from_secs(10), TcpStream::connect(addr)).await??;
     super::link::keepalive(&tcp);
@@ -53,7 +65,7 @@ async fn connect_tls(e: &Engine, device: &str, addr: SocketAddr) -> anyhow::Resu
     let s = tokio::time::timeout(Duration::from_secs(10), tokio_rustls::TlsConnector::from(cfg).connect(tls::server_name(device), tcp)).await??;
     let cert = s.get_ref().1.peer_certificates().and_then(|c| c.first()).map(|c| c.to_vec());
     if cert.is_none() || cert != e.trusted_cert(device) {
-        anyhow::bail!("the sender's certificate isn't the paired one");
+        anyhow::bail!("{}", crate::i18n::t("The other device's certificate isn't the one it was paired with"));
     }
     Ok(s)
 }
@@ -109,7 +121,7 @@ async fn download_file(e: &Arc<Engine>, device: &str, addr: SocketAddr, p: Packe
             loop {
                 let n = tokio::select! {
                     r = tokio::time::timeout(Duration::from_secs(60), s.read(&mut buf)) => r??,
-                    _ = cancel.changed() => anyhow::bail!("cancelled"),
+                    _ = cancel.changed() => anyhow::bail!("{}", crate::i18n::t("Cancelled")),
                 };
                 if n == 0 {
                     break;
@@ -126,7 +138,7 @@ async fn download_file(e: &Arc<Engine>, device: &str, addr: SocketAddr, p: Packe
             }
             f.flush().await?;
             if size >= 0 && t.done != size as u64 {
-                anyhow::bail!("the connection closed early");
+                anyhow::bail!("{}", crate::i18n::t("The connection was interrupted"));
             }
             Ok(())
         }
@@ -154,7 +166,7 @@ async fn download_file(e: &Arc<Engine>, device: &str, addr: SocketAddr, p: Packe
             e.emit(Event::Packet { id: device.to_string(), packet: p, payload: Some(Payload::File(path)) });
         }
         Err(err) => {
-            t.state = TransferState::Failed(crate::plain::cause(&format!("{err:#}")));
+            t.state = TransferState::Failed(reason(&err));
             e.emit(Event::Transfer(t));
         }
     }
@@ -174,20 +186,20 @@ pub async fn send_one(e: &Arc<Engine>, device: &str, mut p: Packet, src: Source,
             break;
         }
     }
-    let (listener, port) = listener.ok_or_else(|| anyhow::anyhow!("no free port for the transfer"))?;
+    let (listener, port) = listener.ok_or_else(|| anyhow::anyhow!("{}", crate::i18n::t("No free port for the transfer")))?;
     p.payload_size = Some(size as i64);
     p.payload_port = Some(port);
     if !e.send(device, p) {
-        anyhow::bail!("not connected");
+        anyhow::bail!("{}", crate::i18n::t("The device isn't connected"));
     }
-    let (tcp, _) = tokio::time::timeout(Duration::from_secs(30), listener.accept()).await.map_err(|_| anyhow::anyhow!("the other device didn't fetch it"))??;
+    let (tcp, _) = tokio::time::timeout(Duration::from_secs(30), listener.accept()).await.map_err(|_| anyhow::anyhow!("{}", crate::i18n::t("The other device didn't fetch the file")))??;
     drop(listener);
     super::link::keepalive(&tcp);
     let cfg = tls::server_config(&e.identity)?;
     let mut s = tokio::time::timeout(Duration::from_secs(10), tokio_rustls::TlsAcceptor::from(cfg).accept(tcp)).await??;
     let cert = s.get_ref().1.peer_certificates().and_then(|c| c.first()).map(|c| c.to_vec());
     if cert.is_none() || cert != e.trusted_cert(device) {
-        anyhow::bail!("the receiver's certificate isn't the paired one");
+        anyhow::bail!("{}", crate::i18n::t("The other device's certificate isn't the one it was paired with"));
     }
     let cancel = progress.as_ref().and_then(|t| e.transfers_cancel.lock().unwrap().get(&t.id).map(|x| x.subscribe()));
     match src {
@@ -198,7 +210,7 @@ pub async fn send_one(e: &Arc<Engine>, device: &str, mut p: Packet, src: Source,
             let mut last = Instant::now();
             loop {
                 if cancel.as_ref().is_some_and(|c| *c.borrow()) {
-                    anyhow::bail!("cancelled");
+                    anyhow::bail!("{}", crate::i18n::t("Cancelled"));
                 }
                 let n = f.read(&mut buf).await?;
                 if n == 0 {
@@ -255,7 +267,7 @@ pub async fn share(e: Arc<Engine>, device: String, batch: String, files: Vec<Pat
                 e.emit(Event::Transfer(t));
             }
             Err(err) => {
-                t.state = TransferState::Failed(crate::plain::cause(&format!("{err:#}")));
+                t.state = TransferState::Failed(reason(&err));
                 e.emit(Event::Transfer(t));
                 break;
             }

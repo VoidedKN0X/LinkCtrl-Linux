@@ -183,7 +183,7 @@
 "Phone": "Téléphone",
 "Phosh lets LinkCtrl see the clipboard in the background through wl-clipboard (wl-paste).": "Phosh permet à LinkCtrl de voir le presse-papiers en arrière-plan via wl-clipboard (wl-paste).",
 "Pictures": "Images",
-"Ping": "Commande « Ping »",
+"Ping": "Ping",
 "Ping from {name}": "Ping de {name}",
 "Ping sent": "Ping envoyé",
 "Ping!": "Ping !",
@@ -363,5 +363,10 @@
 "The port is already in use": "Le port est déjà utilisé",
 "The other device refused the connection": "L'autre appareil a refusé la connexion",
 "The other device didn't answer": "L'autre appareil n'a pas répondu",
-"The other device's name wasn't found": "Le nom de l'autre appareil est introuvable"
+"The other device's name wasn't found": "Le nom de l'autre appareil est introuvable",
+"Cancelled": "Annulé",
+"The other device's certificate isn't the one it was paired with": "Le certificat de l'autre appareil n'est pas celui de l'association",
+"No free port for the transfer": "Aucun port libre pour le transfert",
+"The device isn't connected": "L'appareil n'est pas connecté",
+"The other device didn't fetch the file": "L'autre appareil n'a pas récupéré le fichier"
 }

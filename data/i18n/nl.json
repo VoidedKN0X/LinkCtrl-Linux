@@ -354,5 +354,14 @@
 "{n} devices connected": "{n} apparaten verbonden",
 "Other devices can't reach this phone until its firewall lets KDE Connect's ports in (1714–1764). Run this once:": "Andere apparaten kunnen deze telefoon niet bereiken tot de firewall de poorten van KDE Connect (1714–1764) doorlaat. Voer dit één keer uit:",
 "Closed: other devices can't connect. Run once: {cmd}": "Dicht: andere apparaten kunnen niet verbinden. Voer één keer uit: {cmd}",
-"Messages, contacts, remote input, running commands and the clipboard are off for this device. Switch on what you want on its page, under \"Plugins\".": "Berichten, contacten, bediening op afstand, opdrachten uitvoeren en het klembord staan uit voor dit apparaat. Zet aan wat je wilt op de pagina van het apparaat, onder \"Plug-ins\"."
+"Messages, contacts, remote input, running commands and the clipboard are off for this device. Switch on what you want on its page, under \"Plugins\".": "Berichten, contacten, bediening op afstand, opdrachten uitvoeren en het klembord staan uit voor dit apparaat. Zet aan wat je wilt op de pagina van het apparaat, onder \"Plug-ins\".",
+"No network connection": "Geen netwerkverbinding",
+"The connection was interrupted": "De verbinding werd onderbroken",
+"The file or folder doesn't exist": "Het bestand of de map bestaat niet",
+"No permission to read or write there": "Geen toestemming om daar te lezen of te schrijven",
+"There's no space left": "Er is geen ruimte meer vrij",
+"The port is already in use": "De poort is al in gebruik",
+"The other device refused the connection": "Het andere apparaat weigerde de verbinding",
+"The other device didn't answer": "Het andere apparaat antwoordde niet",
+"The other device's name wasn't found": "De naam van het andere apparaat werd niet gevonden"
 }

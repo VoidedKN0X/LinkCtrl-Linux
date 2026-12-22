@@ -154,7 +154,7 @@ async fn download_file(e: &Arc<Engine>, device: &str, addr: SocketAddr, p: Packe
             e.emit(Event::Packet { id: device.to_string(), packet: p, payload: Some(Payload::File(path)) });
         }
         Err(err) => {
-            t.state = TransferState::Failed(err.to_string());
+            t.state = TransferState::Failed(crate::plain::cause(&format!("{err:#}")));
             e.emit(Event::Transfer(t));
         }
     }
@@ -255,7 +255,7 @@ pub async fn share(e: Arc<Engine>, device: String, batch: String, files: Vec<Pat
                 e.emit(Event::Transfer(t));
             }
             Err(err) => {
-                t.state = TransferState::Failed(err.to_string());
+                t.state = TransferState::Failed(crate::plain::cause(&format!("{err:#}")));
                 e.emit(Event::Transfer(t));
                 break;
             }

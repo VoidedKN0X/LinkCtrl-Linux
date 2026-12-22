@@ -39,6 +39,7 @@ macro_rules! hook_os {
     }};
 }
 
+mod plain;
 mod app;
 mod data;
 #[cfg(feature = "testhooks")]

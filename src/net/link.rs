@@ -183,3 +183,36 @@ async fn finish(e: Arc<Engine>, s: TlsStream<TcpStream>, addr: SocketAddr, id: S
     writer.abort();
     e.unregister(&id, link);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Lines as they come off a socket: several in one read, one split over reads, a last one cut off.
+    #[test]
+    fn framing() {
+        crate::rt::rt().block_on(async {
+            let data: &[u8] = b"{\"type\":\"a\"}\n{\"type\":\"b\",\"body\":{\"t\":\"x\\ny\"}}\n\n{\"type\":\"cut";
+            // A reader that hands out 5 bytes at a time.
+            let mut br = tokio::io::BufReader::with_capacity(5, data);
+            let mut line = vec![];
+            assert!(read_line(&mut br, 1024, &mut line).await.is_some());
+            assert_eq!(Packet::parse(&line).unwrap().kind, "a");
+            assert!(read_line(&mut br, 1024, &mut line).await.is_some());
+            let p = Packet::parse(&line).unwrap();
+            assert_eq!((p.kind.as_str(), p.str("t")), ("b", Some("x\ny")));
+            // An empty line is a line, but no packet.
+            assert!(read_line(&mut br, 1024, &mut line).await.is_some());
+            assert!(line.is_empty() && Packet::parse(&line).is_none());
+            // The end of the stream in the middle of a line: nothing is handed on.
+            assert!(read_line(&mut br, 1024, &mut line).await.is_none());
+
+            // A line longer than the limit ends the link instead of filling the memory.
+            let long = [b"{\"type\":\"".as_slice(), &[b'x'; 300], b"\"}\n"].concat();
+            let mut br = tokio::io::BufReader::new(long.as_slice());
+            assert!(read_line(&mut br, 64, &mut line).await.is_none());
+            let mut br = tokio::io::BufReader::new(long.as_slice());
+            assert!(read_line(&mut br, 1024, &mut line).await.is_some());
+        });
+    }
+}

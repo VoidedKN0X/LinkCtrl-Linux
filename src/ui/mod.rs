@@ -45,6 +45,7 @@ pub fn open_target(win: &Window, target: &str) {
         "pair" => device::pair_dialog(win, &id),
         "ring" if crate::test_mode() => crate::plugins::findmyphone::ring(win, &id),
         "share" => sharesheet::open(win, vec![]),
+        "toast" if crate::test_mode() => win.toast("A message that is long enough to wrap over two lines"),
         _ => {}
     }
 }

@@ -205,8 +205,10 @@ impl Window {
         }
     }
     pub fn toast(&self, text: &str) {
-        // Plain text: a "&" or "<" in it isn't markup (the message stayed empty).
-        let toast = adw::Toast::builder().title(text).use_markup(false).build();
+        // A long text wraps instead of being cut off at the edge of the message.
+        let toast = adw::Toast::new("");
+        let label = gtk::Label::builder().label(text).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(34).justify(gtk::Justification::Center).build();
+        toast.set_custom_title(Some(&label));
         toast.set_timeout(3);
         self.lift_toasts();
         self.0.toasts.add_toast(toast);

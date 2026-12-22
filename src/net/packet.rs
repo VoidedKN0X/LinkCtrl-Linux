@@ -107,6 +107,31 @@ mod tests {
         assert!(r.payload_size.is_none());
     }
 
+    /// What other implementations send: the port as text, a size without a port, no body, no type.
+    #[test]
+    fn lenient_in_strict_out() {
+        let p = Packet::parse(br#"{"id":"7","type":"t","body":{"n":3,"on":true,"l":["a",1,"b"]},"payloadSize":5,"payloadTransferInfo":{"port":"1740"}}"#).unwrap();
+        assert_eq!((p.payload_size, p.payload_port), (Some(5), Some(1740)));
+        assert_eq!((p.int("n"), p.bool("on"), p.bool("missing"), p.has("l")), (Some(3), true, false, true));
+        assert_eq!(p.strings("l"), ["a", "b"]);
+        // A size but nowhere to fetch it from: no payload.
+        let p = Packet::parse(br#"{"type":"t","payloadSize":5}"#).unwrap();
+        assert_eq!((p.payload_size, p.payload_port), (None, None));
+        // A port without a size: a stream of unknown length.
+        let p = Packet::parse(br#"{"type":"t","payloadTransferInfo":{"port":1741}}"#).unwrap();
+        assert_eq!((p.payload_size, p.payload_port), (Some(-1), Some(1741)));
+        // A port that is no port.
+        assert_eq!(Packet::parse(br#"{"type":"t","payloadSize":5,"payloadTransferInfo":{"port":70000}}"#).unwrap().payload_port, None);
+        assert!(Packet::parse(br#"{"type":"t"}"#).unwrap().body.is_empty());
+        for bad in [&br#"{"type":""}"#[..], br#"{"body":{}}"#, br#"{"type":7}"#, b"[]", b"", b"{\"type\":\"t\"", b"\xff\xfe"] {
+            assert!(Packet::parse(bad).is_none(), "{:?}", String::from_utf8_lossy(bad));
+        }
+        // What we send is one line, whatever the text holds.
+        let line = Packet::new("t", json!({"text": "a\nb\r\n\u{2028}c"})).to_line();
+        assert_eq!(line.iter().filter(|b| **b == b'\n').count(), 1);
+        assert_eq!(Packet::parse(&line).unwrap().str("text"), Some("a\nb\r\n\u{2028}c"));
+    }
+
     #[test]
     fn ids_and_names() {
         assert!(valid_device_id("0123456789abcdef0123456789abcdef"));

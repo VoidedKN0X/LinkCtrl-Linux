@@ -49,6 +49,12 @@ pub fn f(template: &'static str, args: &[(&str, &dyn std::fmt::Display)]) -> Str
     out
 }
 
+/// Two decimals, with the language's decimal comma (musl has none of its own): 1.25 or 1,25.
+pub fn two_decimals(x: f64) -> String {
+    let s = format!("{x:.2}");
+    if language() == "en" { s } else { s.replace('.', ",") }
+}
+
 /// A plural: `one` for 1 (also 0 in French), `other` otherwise; `{n}` is the number.
 pub fn p(one: &'static str, other: &'static str, n: i64, args: &[(&str, &dyn std::fmt::Display)]) -> String {
     let single = n == 1 || (n == 0 && language() == "fr");

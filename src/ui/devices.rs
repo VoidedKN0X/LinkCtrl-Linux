@@ -2,6 +2,9 @@
 //! Devices: this phone as others see it (name, address, whether it can be reached), the paired
 //! devices with their battery, and the devices nearby that you can pair with.
 
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
 use adw::prelude::*;
 
 use crate::data::prefs;
@@ -109,6 +112,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let ring = gtk::Box::builder().halign(gtk::Align::Center).margin_top(20).css_classes(["ctrl-ring"]).build();
     let disc = gtk::Image::builder().icon_name("phone-symbolic").css_classes(["ctrl-radar"]).build();
     ring.append(&disc);
+    let pulse = Rc::new(Pulse::default());
     col.append(&ring);
     let name = gtk::Label::builder().css_classes(["ctrl-alias"]).margin_top(18).wrap(true).justify(gtk::Justification::Center).build();
     col.append(&name);
@@ -138,7 +142,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     col.append(&fw);
 
     let refresh_hero = {
-        let (w, name, meta, status_box, ring, disc, hint, fw) = (win.clone(), name.clone(), meta.clone(), status_box.clone(), ring.clone(), disc.clone(), hint.clone(), fw.clone());
+        let (w, pulse, name, meta, status_box, ring, disc, hint, fw) = (win.clone(), pulse.clone(), name.clone(), meta.clone(), status_box.clone(), ring.clone(), disc.clone(), hint.clone(), fw.clone());
         move || {
             let c = w.engine().config();
             name.set_label(&c.name);
@@ -169,9 +173,9 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
                 }
             }
             if on && n == 0 {
-                ring.add_css_class("pulse");
+                pulse.start(&ring);
             } else {
-                ring.remove_css_class("pulse");
+                pulse.stop(&ring);
             }
             let text = match listening {
                 Some(Err(e)) => f("Couldn't listen for connections: {error}", &[("error", &e)]),
@@ -238,4 +242,87 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
         });
     }
     sw
+}
+
+/// The ring's four slow pulses (2.4 s each) while the app waits for devices: from 6 to 20 % opacity
+/// and back, a step at most every 80 ms, each step 1 or 2 %: no steps to be seen, and a sixth
+/// of the frames of an animation at the screen's rate.
+#[derive(Default)]
+struct Pulse {
+    /// It has pulsed since the last [Pulse::stop].
+    done: Cell<bool>,
+    timer: RefCell<Option<gtk::glib::SourceId>>,
+}
+
+impl Pulse {
+    const PERIOD_MS: u128 = 2400;
+    const TIMES: u128 = 4;
+
+    /// The ring's opacity in %, `ms` after the start; None when the pulses are over.
+    fn step(ms: u128) -> Option<u32> {
+        if ms >= Self::PERIOD_MS * Self::TIMES {
+            return None;
+        }
+        let x = (ms % Self::PERIOD_MS) as f64 / Self::PERIOD_MS as f64;
+        Some((13.0 - 7.0 * (x * 2.0 * std::f64::consts::PI).cos()).round() as u32)
+    }
+
+    fn show(ring: &gtk::Box, n: Option<u32>) {
+        for c in ring.css_classes().iter().filter(|c| c.starts_with("pulse-")) {
+            ring.remove_css_class(c);
+        }
+        if let Some(n) = n {
+            ring.add_css_class(&format!("pulse-{n}"));
+        }
+    }
+
+    fn start(self: &Rc<Self>, ring: &gtk::Box) {
+        // Not with animations turned off in the system.
+        if self.done.replace(true) || !ring.settings().is_gtk_enable_animations() {
+            return;
+        }
+        let (me, weak, begin, last) = (Rc::downgrade(self), ring.downgrade(), std::time::Instant::now(), Cell::new(0));
+        let id = gtk::glib::timeout_add_local(std::time::Duration::from_millis(80), move || {
+            let (Some(me), Some(ring)) = (me.upgrade(), weak.upgrade()) else { return gtk::glib::ControlFlow::Break };
+            match Self::step(begin.elapsed().as_millis()) {
+                Some(n) => {
+                    if ring.is_mapped() && last.replace(n) != n {
+                        Self::show(&ring, Some(n));
+                    }
+                    gtk::glib::ControlFlow::Continue
+                }
+                None => {
+                    Self::show(&ring, None);
+                    me.timer.take();
+                    gtk::glib::ControlFlow::Break
+                }
+            }
+        });
+        self.timer.replace(Some(id));
+    }
+
+    fn stop(&self, ring: &gtk::Box) {
+        if let Some(id) = self.timer.take() {
+            id.remove();
+        }
+        self.done.set(false);
+        Self::show(ring, None);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Pulse;
+
+    #[test]
+    fn pulse_stays_in_its_range_and_ends() {
+        assert_eq!(Pulse::step(0), Some(6));
+        assert_eq!(Pulse::step(1200), Some(20));
+        assert!((0..9600).all(|ms| Pulse::step(ms).is_some_and(|n| (6..=20).contains(&n))));
+        assert_eq!(Pulse::step(9600), None);
+        for ms in 0..9500 {
+            let (a, b) = (Pulse::step(ms).unwrap_or(0) as i32, Pulse::step(ms + 80).unwrap_or(0) as i32);
+            assert!((a - b).abs() <= 2);
+        }
+    }
 }

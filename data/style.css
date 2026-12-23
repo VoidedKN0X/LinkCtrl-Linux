@@ -112,13 +112,28 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .ctrl-radar.off { background: var(--ctrl-raised); color: var(--ctrl-muted); }
 .ctrl-ring { border-radius: 999px; padding: 16px; background: alpha(var(--accent-bg-color), 0.10); }
 .ctrl-ring.off { background: transparent; }
-/* A few slow pulses while it waits for devices, then still: an endless animation would redraw the
-   window (and the blur under the tab bar) every frame for as long as it is open. */
-.ctrl-ring.pulse { animation: ctrl-pulse 2.4s ease-in-out 4; }
-@keyframes ctrl-pulse { 0% { background: alpha(var(--accent-bg-color), 0.06); } 50% { background: alpha(var(--accent-bg-color), 0.20); } 100% { background: alpha(var(--accent-bg-color), 0.06); } }
+/* A few slow pulses while it waits for devices, then still (devices.rs, Pulse): one class per 1 % of
+   opacity. A CSS animation drew the whole window at the screen's full rate for it. */
+.ctrl-ring.pulse-6 { background: alpha(var(--accent-bg-color), 0.06); }
+.ctrl-ring.pulse-7 { background: alpha(var(--accent-bg-color), 0.07); }
+.ctrl-ring.pulse-8 { background: alpha(var(--accent-bg-color), 0.08); }
+.ctrl-ring.pulse-9 { background: alpha(var(--accent-bg-color), 0.09); }
+.ctrl-ring.pulse-10 { background: alpha(var(--accent-bg-color), 0.10); }
+.ctrl-ring.pulse-11 { background: alpha(var(--accent-bg-color), 0.11); }
+.ctrl-ring.pulse-12 { background: alpha(var(--accent-bg-color), 0.12); }
+.ctrl-ring.pulse-13 { background: alpha(var(--accent-bg-color), 0.13); }
+.ctrl-ring.pulse-14 { background: alpha(var(--accent-bg-color), 0.14); }
+.ctrl-ring.pulse-15 { background: alpha(var(--accent-bg-color), 0.15); }
+.ctrl-ring.pulse-16 { background: alpha(var(--accent-bg-color), 0.16); }
+.ctrl-ring.pulse-17 { background: alpha(var(--accent-bg-color), 0.17); }
+.ctrl-ring.pulse-18 { background: alpha(var(--accent-bg-color), 0.18); }
+.ctrl-ring.pulse-19 { background: alpha(var(--accent-bg-color), 0.19); }
+.ctrl-ring.pulse-20 { background: alpha(var(--accent-bg-color), 0.20); }
 .ctrl-alias { font-weight: 700; font-size: 22.5pt; letter-spacing: -0.9px; }
 .ctrl-message { background: var(--card-bg-color); border-radius: 28px; padding: 18px; font-size: 12pt; }
 .ctrl-big-number { font-weight: 700; font-size: 42pt; letter-spacing: -2px; }
+/* The pairing key: as large as it is (56 px = 42 pt), but not larger with the text size: 8 characters then no longer fit the screen. */
+.ctrl-big-number.pair-key { font-size: 56px; }
 .heart:checked { color: var(--error-color); background: transparent; }
 .heart { color: var(--ctrl-muted); }
 

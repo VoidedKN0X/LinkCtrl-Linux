@@ -409,7 +409,7 @@ fn appearance_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         },
     ));
     let w = win.clone();
-    g.add(&nav_row(t("Touchpad speed"), Some(&format!("{:.2}×", p.touchpad_speed)), Some("input-touchpad-symbolic"), move || touchpad_settings(&w)));
+    g.add(&nav_row(t("Touchpad speed"), Some(&format!("{}×", crate::i18n::two_decimals(p.touchpad_speed))), Some("input-touchpad-symbolic"), move || touchpad_settings(&w)));
     g
 }
 
@@ -420,6 +420,11 @@ fn touchpad_settings(win: &Window) {
     g.set_margin_top(8);
     let speed = adw::SpinRow::with_range(0.25, 4.0, 0.25);
     speed.set_title(t("Pointer speed"));
+    speed.connect_output(|s| {
+        s.set_text(&crate::i18n::two_decimals(s.value()));
+        true
+    });
+    speed.connect_input(|s| Some(s.text().trim().replace(',', ".").parse().map_err(|_| ())));
     speed.set_value(p.touchpad_speed);
     speed.connect_value_notify(|s| {
         let v = s.value();

@@ -108,6 +108,11 @@ pub fn remove(id: &str) {
     save(&all);
 }
 
+/// No paired device is left in the file (not in memory: what is on the storage counts).
+pub fn none_stored() -> bool {
+    !std::fs::read(path()).is_ok_and(|b| serde_json::from_slice::<Vec<Known>>(&b).map_or(true, |l| !l.is_empty()))
+}
+
 /// What the engine needs: paired devices' certificates.
 pub fn trusted() -> HashMap<String, Vec<u8>> {
     list().into_iter().filter(|k| !k.cert.is_empty()).map(|k| (k.id.clone(), k.cert_der())).collect()

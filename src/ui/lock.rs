@@ -381,24 +381,16 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
                     p.set_message(t("Couldn't confirm it's you"), true);
                     return;
                 }
-                forget_everything();
+                if !crate::data::reset::run() {
+                    p.set_message(t("Couldn't delete everything, so the app lock stays on. Try again."), true);
+                    return;
+                }
                 SHOWN.with(|s| s.set(false));
                 win.nav().pop_to_tag("home");
                 win.changed(crate::ui::window::Changed::Devices);
             });
         },
     );
-}
-
-/// "Forgot PIN?": turn the lock off and forget the paired devices.
-pub fn forget_everything() {
-    for d in crate::data::devices::list() {
-        if let Some(e) = crate::net::engine() {
-            e.unpair(&d.id);
-        }
-        crate::data::devices::remove(&d.id);
-    }
-    lock::disable();
 }
 
 // ---------------------------------------------------------------- PIN screens

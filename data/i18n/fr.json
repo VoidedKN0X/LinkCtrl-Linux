@@ -368,5 +368,6 @@
 "The other device's certificate isn't the one it was paired with": "Le certificat de l'autre appareil n'est pas celui de l'association",
 "No free port for the transfer": "Aucun port libre pour le transfert",
 "The device isn't connected": "L'appareil n'est pas connecté",
-"The other device didn't fetch the file": "L'autre appareil n'a pas récupéré le fichier"
+"The other device didn't fetch the file": "L'autre appareil n'a pas récupéré le fichier",
+"Couldn't delete everything, so the app lock stays on. Try again.": "Impossible de tout supprimer : le verrouillage reste donc activé. Réessayez."
 }

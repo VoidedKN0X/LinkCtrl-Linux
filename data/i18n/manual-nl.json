@@ -275,7 +275,7 @@
  "This phone": "Deze telefoon",
  "This phone gets a new identity every time LinkCtrl starts, so paired devices have to pair again.": "Deze telefoon krijgt een nieuwe identiteit bij elke start van LinkCtrl, dus gekoppelde apparaten moeten opnieuw koppelen.",
  "This phone's SHA-256 fingerprint:": "SHA-256-vingerafdruk van deze telefoon:",
- "This phone's commands": "Commando's van deze telefoon",
+ "This phone's commands": "Telefooncommando's",
  "This phone's notifications show on paired devices, from the apps you allow": "De meldingen van deze telefoon verschijnen op gekoppelde apparaten, van de apps die je toestaat",
  "This system has no nftables rules folder; check your firewall lets UDP and TCP 1714–1764 in.": "Dit systeem heeft geen map met nftables-regels; controleer of je firewall UDP en TCP 1714–1764 doorlaat.",
  "Through PipeWire": "Via PipeWire",

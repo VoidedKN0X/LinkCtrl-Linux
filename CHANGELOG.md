@@ -4,6 +4,10 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-24)
+
+Pairing is more reliable: an answer that comes at once can no longer undo a pairing you just accepted, and a new request right after you declined is no longer lost. While LinkCtrl is locked, its PIN page no longer wakes the phone twice a second.
+
 ## v1.0.10 (2026-12-23)
 
 Opening LinkCtrl uses much less battery. The pairing question fits the screen with large text. "Forgot PIN?" forgets your paired devices first and takes the app lock off last; if it is interrupted, LinkCtrl finishes it at the next start.

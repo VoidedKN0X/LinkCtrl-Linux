@@ -86,6 +86,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.11" date="2026-12-23">
+      <description>
+        <p>Pairing is more reliable: an answer that comes at once can no longer undo a pairing you just accepted, and a new request right after you declined is no longer lost. While LinkCtrl is locked, its PIN page no longer wakes the phone twice a second.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LinkCtrl-Linux/releases/tag/v1.0.11</url>
+    </release>
     <release version="1.0.10" date="2026-12-23">
       <description>
         <p>Opening LinkCtrl uses much less battery. The pairing question fits the screen with large text. "Forgot PIN?" forgets your paired devices first and takes the app lock off last; if it is interrupted, LinkCtrl finishes it at the next start.</p>

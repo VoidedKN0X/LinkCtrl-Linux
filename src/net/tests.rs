@@ -196,6 +196,108 @@ fn declined_and_withdrawn_requests() {
     b.0.shutdown();
 }
 
+/// `e` waits after every packet it sends: the other side's answer is there before the call ends.
+fn slow(e: &Arc<Engine>) {
+    e.pause.lock().unwrap().after_send = Duration::from_millis(250);
+}
+
+fn ask(a: &(Arc<Engine>, Rx, tempdir::Dir), b: &(Arc<Engine>, Rx, tempdir::Dir), what: &str) {
+    let ia = a.0.device_id().to_string();
+    a.0.request_pair(b.0.device_id()).expect("a request that goes out");
+    wait(&b.1, what, |ev| matches!(&ev, Event::PairRequest { id, .. } if *id == ia).then_some(()));
+}
+
+/// b does `step`, which ends the pairing or the request; a asks again the moment it hears of it.
+fn asked_again_at_once(paired: bool, step: impl FnOnce(&Engine, &str) + Send + 'static) {
+    let (a, b) = linked();
+    let (ia, ib) = (a.0.device_id().to_string(), b.0.device_id().to_string());
+    if paired { pair(&a, &b) } else { ask(&a, &b, "pair request") }
+    slow(&b.0);
+    let (e, id) = (b.0.clone(), ia.clone());
+    let t = std::thread::spawn(move || step(&e, &id));
+    wait(&a.1, "the end of it on a", |ev| matches!(&ev, Event::Unpaired(id) | Event::PairFailed { id, .. } if *id == ib).then_some(()));
+    ask(&a, &b, "the new request");
+    t.join().unwrap();
+    assert_eq!(b.0.pair_state(&ia), PairState::RequestedByPeer);
+    assert!(b.0.accept_pair(&ia), "the new request can be accepted");
+    wait(&a.1, "paired on a", |ev| matches!(&ev, Event::Paired(i) if i.id == ib).then_some(()));
+    assert!(a.0.is_trusted(&ib) && b.0.is_trusted(&ia));
+    a.0.shutdown();
+    b.0.shutdown();
+}
+
+#[test]
+fn asked_again_right_after_declining() {
+    asked_again_at_once(false, |b, ia| b.cancel_pair(ia));
+}
+
+#[test]
+fn asked_again_right_after_unpairing() {
+    asked_again_at_once(true, |b, ia| b.unpair(ia));
+}
+
+#[test]
+fn asked_again_right_after_the_time_out() {
+    asked_again_at_once(false, |b, ia| {
+        let g = b.peers.lock().unwrap()[ia].pair_gen;
+        b.pair_timed_out(ia, g);
+    });
+}
+
+/// A packet that comes the moment our "yes" arrives isn't answered with "not paired".
+#[test]
+fn a_packet_right_after_accepting() {
+    let (a, b) = linked();
+    let (ia, ib) = (a.0.device_id().to_string(), b.0.device_id().to_string());
+    ask(&a, &b, "pair request");
+    slow(&b.0);
+    let (e, id) = (b.0.clone(), ia.clone());
+    let t = std::thread::spawn(move || e.accept_pair(&id));
+    wait(&a.1, "paired on a", |ev| matches!(&ev, Event::Paired(i) if i.id == ib).then_some(()));
+    assert!(a.0.send(&ib, Packet::new("kdeconnect.ping", json!({}))));
+    let mut paired = false;
+    wait(&b.1, "the packet on b", |ev| match ev {
+        Event::Paired(_) => {
+            paired = true;
+            None
+        }
+        Event::Packet { .. } => Some(()),
+        _ => None,
+    });
+    assert!(paired, "the app hears of the pairing before the first packet");
+    assert!(t.join().unwrap());
+    none(&a.1, 300, "end of the pairing", |ev| matches!(ev, Event::Unpaired(_)));
+    assert_eq!((a.0.pair_state(&ib), b.0.pair_state(&ia)), (PairState::Paired, PairState::Paired));
+    assert!(a.0.is_trusted(&ib) && b.0.is_trusted(&ia));
+    a.0.shutdown();
+    b.0.shutdown();
+}
+
+/// The "yes" arrives while the request is being taken back: both sides end up the same.
+#[test]
+fn taken_back_while_the_answer_arrives() {
+    let (a, b) = linked();
+    let (ia, ib) = (a.0.device_id().to_string(), b.0.device_id().to_string());
+    ask(&a, &b, "pair request");
+    a.0.pause.lock().unwrap().after_look = Duration::from_millis(250);
+    assert!(b.0.accept_pair(&ia));
+    std::thread::sleep(Duration::from_millis(100));
+    a.0.cancel_pair(&ib);
+    // What is still on its way may take a moment; then it stays the same on both sides.
+    let same = || a.0.pair_state(&ib) == b.0.pair_state(&ia) && a.0.is_trusted(&ib) == b.0.is_trusted(&ia);
+    std::thread::sleep(Duration::from_millis(500));
+    for _ in 0..50 {
+        if same() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(same(), "a: {:?}, b: {:?}", a.0.pair_state(&ib), b.0.pair_state(&ia));
+    a.0.shutdown();
+    b.0.shutdown();
+}
+
 #[test]
 fn a_request_with_a_clock_far_off_is_refused() {
     let (a, b) = linked();

@@ -176,7 +176,20 @@ pub struct Engine {
     /// Last connection attempt per device and per address (KDE Connect's 500 ms rate limit).
     recent: Mutex<HashMap<String, Instant>>,
     pub(crate) transfers_cancel: Mutex<HashMap<String, tokio::sync::watch::Sender<bool>>>,
+    /// Tests: waits this long right after a packet went out, and right after a pairing packet's state was
+    /// looked up, so that whatever can come in between does.
+    #[cfg(test)]
+    pub(crate) pause: Mutex<Pause>,
 }
+
+#[cfg(test)]
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Pause {
+    pub after_send: Duration,
+    pub after_look: Duration,
+}
+
+type Peers = HashMap<String, Peer>;
 
 static ENGINE: OnceLock<Arc<Engine>> = OnceLock::new();
 
@@ -204,6 +217,8 @@ impl Engine {
             tasks: Mutex::new(vec![]),
             recent: Mutex::new(HashMap::new()),
             transfers_cancel: Mutex::new(HashMap::new()),
+            #[cfg(test)]
+            pause: Mutex::default(),
         });
         let _ = ENGINE.set(e.clone());
         let e2 = e.clone();
@@ -318,10 +333,10 @@ impl Engine {
 
     /// A link finished its handshake. Returns false when it should be closed (an older link wins).
     pub(crate) fn register(&self, info: DeviceInfo, tx: mpsc::UnboundedSender<Vec<u8>>, link: u64, opened_by_me: bool) -> bool {
-        let paired = self.is_trusted(&info.id);
-        let state = if paired { PairState::Paired } else { PairState::NotPaired };
-        {
+        let state = {
             let mut peers = self.peers.lock().unwrap();
+            let paired = self.is_trusted(&info.id);
+            let state = if paired { PairState::Paired } else { PairState::NotPaired };
             if let Some(old) = peers.get(&info.id) {
                 // Two links at once (both sides heard each other): both ends keep the one opened by
                 // the device with the smaller ID, so they agree. Otherwise the newer link wins.
@@ -336,7 +351,8 @@ impl Engine {
             let (pair, pair_ts, pair_gen) = peers.get(&info.id).map(|o| (o.pair, o.pair_ts, o.pair_gen)).unwrap_or((state, 0, 0));
             let pair = if paired { PairState::Paired } else if pair == PairState::Paired { PairState::NotPaired } else { pair };
             peers.insert(info.id.clone(), Peer { info: info.clone(), tx, link, opened_by_me, since: Instant::now(), pair, pair_ts, pair_gen });
-        }
+            state
+        };
         self.emit(Event::Connected(info, state));
         true
     }
@@ -379,11 +395,15 @@ impl Engine {
 
     /// Sends a packet over the device's link. False when it isn't connected.
     pub fn send_raw(&self, id: &str, p: &Packet) -> bool {
-        let peers = self.peers.lock().unwrap();
-        match peers.get(id) {
-            Some(peer) => peer.tx.send(p.to_line()).is_ok(),
-            None => false,
-        }
+        self.send_in(&self.peers.lock().unwrap(), id, p)
+    }
+
+    /// The same with the devices' lock held (it only puts the packet in the link's queue).
+    fn send_in(&self, peers: &Peers, id: &str, p: &Packet) -> bool {
+        let sent = peers.get(id).is_some_and(|peer| peer.tx.send(p.to_line()).is_ok());
+        #[cfg(test)]
+        self.pause(|p| p.after_send);
+        sent
     }
 
     /// Sends a packet to a paired device (only paired devices get anything but pairing packets).
@@ -421,17 +441,22 @@ impl Engine {
 
     // ---------------------------------------------------------------- pairing
 
-    pub fn verification_key(&self, id: &str) -> Option<String> {
-        let peers = self.peers.lock().unwrap();
-        let p = peers.get(id)?;
-        if !matches!(p.pair, PairState::Requested | PairState::RequestedByPeer) {
-            return None;
-        }
-        Some(tls::verification_key(&self.identity.cert_der, &p.info.cert, p.pair_ts))
+    #[cfg(test)]
+    fn pause(&self, which: impl Fn(&Pause) -> Duration) {
+        let d = which(&self.pause.lock().unwrap());
+        // (block_in_place: the runtime's other tasks go on elsewhere meanwhile.)
+        tokio::task::block_in_place(|| std::thread::sleep(d));
     }
 
-    fn set_pair(&self, id: &str, state: PairState, ts: Option<i64>) -> Option<u64> {
-        let mut peers = self.peers.lock().unwrap();
+    pub fn verification_key(&self, id: &str) -> Option<String> {
+        self.key_in(&self.peers.lock().unwrap(), id)
+    }
+
+    // Every step below changes our own state, sends the packet and tells the app (its queue) with the
+    // devices' lock held, as one step: the other device can react the moment the packet arrives, and must
+    // then find the new state here. (Lock order: peers, then trusted.)
+
+    fn set_pair(peers: &mut Peers, id: &str, state: PairState, ts: Option<i64>) -> Option<u64> {
         let p = peers.get_mut(id)?;
         p.pair = state;
         if let Some(t) = ts {
@@ -441,86 +466,111 @@ impl Engine {
         Some(p.pair_gen)
     }
 
+    /// [Engine::pair_state] with the lock held.
+    fn state_in(&self, peers: &Peers, id: &str) -> PairState {
+        match peers.get(id) {
+            Some(p) => p.pair,
+            None if self.is_trusted(id) => PairState::Paired,
+            None => PairState::NotPaired,
+        }
+    }
+
+    fn key_in(&self, peers: &Peers, id: &str) -> Option<String> {
+        let p = peers.get(id)?;
+        if !matches!(p.pair, PairState::Requested | PairState::RequestedByPeer) {
+            return None;
+        }
+        Some(tls::verification_key(&self.identity.cert_der, &p.info.cert, p.pair_ts))
+    }
+
     fn pair_timer(self: &Arc<Self>, id: &str, generation: u64) {
         let (e, id) = (self.clone(), id.to_string());
         crate::rt::rt().spawn(async move {
             tokio::time::sleep(PAIR_TIMEOUT).await;
-            let expired = e.peers.lock().unwrap().get(&id).is_some_and(|p| p.pair_gen == generation && matches!(p.pair, PairState::Requested | PairState::RequestedByPeer));
-            if expired {
-                e.send_raw(&id, &Packet::new(packet::PAIR, json!({"pair": false})));
-                e.set_pair(&id, PairState::NotPaired, None);
-                e.emit(Event::PairFailed { id, reason: PairFailure::TimedOut });
-            }
+            e.pair_timed_out(&id, generation);
         });
+    }
+
+    /// Nobody answered the request `generation` in time (when it's still the one that waits).
+    pub(crate) fn pair_timed_out(&self, id: &str, generation: u64) {
+        let mut peers = self.peers.lock().unwrap();
+        if peers.get(id).is_some_and(|p| p.pair_gen == generation && matches!(p.pair, PairState::Requested | PairState::RequestedByPeer)) {
+            Self::set_pair(&mut peers, id, PairState::NotPaired, None);
+            self.send_in(&peers, id, &Packet::new(packet::PAIR, json!({"pair": false})));
+            self.emit(Event::PairFailed { id: id.to_string(), reason: PairFailure::TimedOut });
+        }
     }
 
     /// Asks the device to pair. Its answer comes as [`Event::Paired`] or [`Event::PairFailed`].
     pub fn request_pair(self: &Arc<Self>, id: &str) -> Option<String> {
-        match self.pair_state(id) {
+        let mut peers = self.peers.lock().unwrap();
+        match self.state_in(&peers, id) {
             PairState::Paired => return None,
             PairState::RequestedByPeer => {
-                self.accept_pair(id);
+                self.accept_in(&mut peers, id);
                 return None;
             }
             _ => {}
         }
         let ts = now_secs();
-        let g = self.set_pair(id, PairState::Requested, Some(ts));
-        let Some(g) = g else {
+        let g = Self::set_pair(&mut peers, id, PairState::Requested, Some(ts));
+        let Some(g) = g.filter(|_| self.send_in(&peers, id, &Packet::new(packet::PAIR, json!({"pair": true, "timestamp": ts})))) else {
+            Self::set_pair(&mut peers, id, PairState::NotPaired, None);
             self.emit(Event::PairFailed { id: id.to_string(), reason: PairFailure::Unreachable });
             return None;
         };
-        if !self.send_raw(id, &Packet::new(packet::PAIR, json!({"pair": true, "timestamp": ts}))) {
-            self.set_pair(id, PairState::NotPaired, None);
-            self.emit(Event::PairFailed { id: id.to_string(), reason: PairFailure::Unreachable });
-            return None;
-        }
         self.pair_timer(id, g);
-        self.verification_key(id)
+        self.key_in(&peers, id)
     }
 
     pub fn accept_pair(&self, id: &str) -> bool {
-        if self.pair_state(id) != PairState::RequestedByPeer {
-            return false;
-        }
-        if !self.send_raw(id, &Packet::new(packet::PAIR, json!({"pair": true}))) {
-            self.set_pair(id, PairState::NotPaired, None);
+        let mut peers = self.peers.lock().unwrap();
+        self.state_in(&peers, id) == PairState::RequestedByPeer && self.accept_in(&mut peers, id)
+    }
+
+    fn accept_in(&self, peers: &mut Peers, id: &str) -> bool {
+        if !self.send_in(peers, id, &Packet::new(packet::PAIR, json!({"pair": true}))) {
+            Self::set_pair(peers, id, PairState::NotPaired, None);
             self.emit(Event::PairFailed { id: id.to_string(), reason: PairFailure::Unreachable });
             return false;
         }
-        self.paired(id);
+        self.paired(peers, id);
         true
     }
 
     /// Declines a request, or stops waiting for an answer to ours.
     pub fn cancel_pair(&self, id: &str) {
-        if matches!(self.pair_state(id), PairState::Requested | PairState::RequestedByPeer) {
-            self.send_raw(id, &Packet::new(packet::PAIR, json!({"pair": false})));
-            self.set_pair(id, PairState::NotPaired, None);
+        let mut peers = self.peers.lock().unwrap();
+        if matches!(self.state_in(&peers, id), PairState::Requested | PairState::RequestedByPeer) {
+            Self::set_pair(&mut peers, id, PairState::NotPaired, None);
+            self.send_in(&peers, id, &Packet::new(packet::PAIR, json!({"pair": false})));
         }
     }
 
     /// Forgets the device (and tells it, when it's connected).
     pub fn unpair(&self, id: &str) {
-        self.send_raw(id, &Packet::new(packet::PAIR, json!({"pair": false})));
+        let mut peers = self.peers.lock().unwrap();
         self.trusted.lock().unwrap().remove(id);
-        self.set_pair(id, PairState::NotPaired, None);
+        Self::set_pair(&mut peers, id, PairState::NotPaired, None);
+        self.send_in(&peers, id, &Packet::new(packet::PAIR, json!({"pair": false})));
         self.emit(Event::Unpaired(id.to_string()));
     }
 
-    fn paired(&self, id: &str) {
-        self.set_pair(id, PairState::Paired, None);
-        let Some(info) = self.info(id) else { return };
+    fn paired(&self, peers: &mut Peers, id: &str) {
+        Self::set_pair(peers, id, PairState::Paired, None);
+        let Some(info) = peers.get(id).map(|p| p.info.clone()) else { return };
         self.trusted.lock().unwrap().insert(id.to_string(), info.cert.clone());
         self.emit(Event::Paired(info));
     }
 
     fn pair_packet(self: &Arc<Self>, id: &str, p: &Packet) {
-        let wants = p.bool("pair");
-        let state = self.pair_state(id);
-        if wants {
+        let mut peers = self.peers.lock().unwrap();
+        let state = self.state_in(&peers, id);
+        #[cfg(test)]
+        self.pause(|p| p.after_look);
+        if p.bool("pair") {
             match state {
-                PairState::Requested => self.paired(id),
+                PairState::Requested => self.paired(&mut peers, id),
                 PairState::RequestedByPeer => {}
                 PairState::Paired | PairState::NotPaired => {
                     // Accepts carry no timestamp; a request while paired means the other side forgot us.
@@ -533,34 +583,29 @@ impl Engine {
                     }
                     let Some(ts) = p.int("timestamp") else { return };
                     if (ts - now_secs()).abs() > PAIR_CLOCK_SKEW {
-                        self.set_pair(id, PairState::NotPaired, None);
+                        Self::set_pair(&mut peers, id, PairState::NotPaired, None);
                         self.emit(Event::PairFailed { id: id.to_string(), reason: PairFailure::ClockSkew });
                         return;
                     }
-                    if let Some(g) = self.set_pair(id, PairState::RequestedByPeer, Some(ts)) {
+                    if let Some(g) = Self::set_pair(&mut peers, id, PairState::RequestedByPeer, Some(ts)) {
                         self.pair_timer(id, g);
-                        let key = self.verification_key(id).unwrap_or_default();
+                        let key = self.key_in(&peers, id).unwrap_or_default();
                         self.emit(Event::PairRequest { id: id.to_string(), key });
                     }
                 }
             }
         } else {
-            match state {
-                PairState::NotPaired => {}
-                PairState::Requested => {
-                    self.set_pair(id, PairState::NotPaired, None);
-                    self.emit(Event::PairFailed { id: id.to_string(), reason: PairFailure::Declined });
-                }
-                PairState::RequestedByPeer => {
-                    self.set_pair(id, PairState::NotPaired, None);
-                    self.emit(Event::PairFailed { id: id.to_string(), reason: PairFailure::Cancelled });
-                }
+            let event = match state {
+                PairState::NotPaired => return,
+                PairState::Requested => Event::PairFailed { id: id.to_string(), reason: PairFailure::Declined },
+                PairState::RequestedByPeer => Event::PairFailed { id: id.to_string(), reason: PairFailure::Cancelled },
                 PairState::Paired => {
                     self.trusted.lock().unwrap().remove(id);
-                    self.set_pair(id, PairState::NotPaired, None);
-                    self.emit(Event::Unpaired(id.to_string()));
+                    Event::Unpaired(id.to_string())
                 }
-            }
+            };
+            Self::set_pair(&mut peers, id, PairState::NotPaired, None);
+            self.emit(event);
         }
     }
 
@@ -573,10 +618,14 @@ impl Engine {
         if p.kind == packet::IDENTITY {
             return;
         }
-        if !self.is_trusted(id) {
-            // As KDE Connect: tell a device that thinks it's paired with us that it isn't.
-            self.send_raw(id, &Packet::new(packet::PAIR, json!({"pair": false})));
-            return;
+        {
+            // With the lock: a pairing step that is under way (accepting) is finished first.
+            let peers = self.peers.lock().unwrap();
+            if !self.is_trusted(id) {
+                // As KDE Connect: tell a device that thinks it's paired with us that it isn't.
+                self.send_in(&peers, id, &Packet::new(packet::PAIR, json!({"pair": false})));
+                return;
+            }
         }
         if p.payload_port.is_some() {
             payload::receive(self.clone(), id.to_string(), p);

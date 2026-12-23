@@ -13,15 +13,42 @@
   </developer>
   <description>
     <p>LinkCtrl connects your Linux phone with your computer and other devices. It implements the KDE Connect protocol, so it pairs with KDE Connect on Linux, Windows and macOS, GSConnect, Valent and the KDE Connect apps on Android and iOS.</p>
+    <p xml:lang="nl">LinkCtrl verbindt je Linux-telefoon met je computer en andere apparaten. Het gebruikt het KDE Connect-protocol en koppelt dus met KDE Connect op Linux, Windows en macOS, met GSConnect en Valent, en met de KDE Connect-apps op Android en iOS.</p>
+    <p xml:lang="fr">LinkCtrl relie votre téléphone Linux à votre ordinateur et à d'autres appareils. Il utilise le protocole KDE Connect et s'associe donc avec KDE Connect sous Linux, Windows et macOS, GSConnect, Valent et les apps KDE Connect d'Android et d'iOS.</p>
+    <p xml:lang="de">LinkCtrl verbindet dein Linux-Telefon mit deinem Computer und anderen Geräten. Es nutzt das KDE-Connect-Protokoll und koppelt sich daher mit KDE Connect unter Linux, Windows und macOS, mit GSConnect und Valent sowie mit den KDE-Connect-Apps für Android und iOS.</p>
     <p>LinkCtrl is not made by or affiliated with KDE. Written natively in Rust with GTK 4 and libadwaita for postmarketOS and other Linux phones with Phosh: no Android runtime, no emulation, no web view.</p>
+    <p xml:lang="nl">LinkCtrl is niet gemaakt door of verbonden aan KDE. Rechtstreeks in Rust geschreven met GTK 4 en libadwaita, voor postmarketOS en andere Linux-telefoons met Phosh: geen Android-runtime, geen emulatie, geen webweergave.</p>
+    <p xml:lang="fr">LinkCtrl n'est ni créé par KDE ni affilié à KDE. Écrit nativement en Rust avec GTK 4 et libadwaita pour postmarketOS et les autres téléphones Linux avec Phosh : ni environnement Android, ni émulation, ni vue web.</p>
+    <p xml:lang="de">LinkCtrl stammt nicht von KDE und ist nicht mit KDE verbunden. Nativ in Rust mit GTK 4 und libadwaita geschrieben, für postmarketOS und andere Linux-Telefone mit Phosh: keine Android-Laufzeit, keine Emulation, keine Webansicht.</p>
     <ul>
       <li>Finds and pairs devices on your network, encrypted with TLS</li>
+      <li xml:lang="nl">Vindt en koppelt apparaten op je netwerk, versleuteld met TLS</li>
+      <li xml:lang="fr">Trouve et associe les appareils de votre réseau, chiffré avec TLS</li>
+      <li xml:lang="de">Findet und koppelt Geräte in deinem Netz, verschlüsselt mit TLS</li>
       <li>Shared clipboard, notifications and battery</li>
+      <li xml:lang="nl">Gedeeld klembord, meldingen en batterij</li>
+      <li xml:lang="fr">Presse-papiers partagé, notifications et batterie</li>
+      <li xml:lang="de">Gemeinsame Zwischenablage, Benachrichtigungen und Akku</li>
       <li>Send and receive files, text and links</li>
+      <li xml:lang="nl">Bestanden, tekst en links versturen en ontvangen</li>
+      <li xml:lang="fr">Envoi et réception de fichiers, de texte et de liens</li>
+      <li xml:lang="de">Dateien, Text und Links senden und empfangen</li>
       <li>Remote input, presenter and media control</li>
+      <li xml:lang="nl">Bediening op afstand, presentaties en media</li>
+      <li xml:lang="fr">Saisie à distance, présentation et contrôle des médias</li>
+      <li xml:lang="de">Ferneingabe, Präsentation und Mediensteuerung</li>
       <li>Run commands and find my phone</li>
+      <li xml:lang="nl">Opdrachten uitvoeren en mijn telefoon zoeken</li>
+      <li xml:lang="fr">Exécution de commandes et localisation du téléphone</li>
+      <li xml:lang="de">Befehle ausführen und Telefon finden</li>
       <li>Messages, calls and contacts</li>
+      <li xml:lang="nl">Berichten, oproepen en contacten</li>
+      <li xml:lang="fr">Messages, appels et contacts</li>
+      <li xml:lang="de">Nachrichten, Anrufe und Kontakte</li>
       <li>Browse the other device's files</li>
+      <li xml:lang="nl">Door de bestanden van het andere apparaat bladeren</li>
+      <li xml:lang="fr">Parcours des fichiers de l'autre appareil</li>
+      <li xml:lang="de">Dateien des anderen Geräts durchsuchen</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.LinkCtrl.desktop</launchable>

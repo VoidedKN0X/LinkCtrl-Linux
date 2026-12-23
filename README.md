@@ -97,8 +97,8 @@ On the phone (postmarketOS edge, Phosh):
 
 ```
 sudo apk add gtk4.0 libadwaita gnome-keyring wl-clipboard sqlite-libs
-tar xzf LinkCtrl-Linux-1.0.0-aarch64-alpine.tar.gz
-cd LinkCtrl-Linux-1.0.0-aarch64-alpine
+tar xzf LinkCtrl-Linux-<version>-aarch64-alpine.tar.gz
+cd LinkCtrl-Linux-<version>-aarch64-alpine
 sh install.sh
 sudo sh install.sh --open-ports
 ```

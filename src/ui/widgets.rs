@@ -188,6 +188,10 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
     }
     r.connect_active_notify(move |r| {
         crate::app::haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+        // A tap on a switch doesn't move the focus: a page opened from here would come back scrolled to where it was.
+        if r.is_mapped() {
+            r.grab_focus();
+        }
         on(r.is_active());
     });
     r

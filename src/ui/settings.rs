@@ -338,51 +338,60 @@ fn privacy_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
     });
     sw.connect_map(|r| r.set_active(lock::enabled()));
     g.add(&sw);
-    if lock_on {
-        let w = win.clone();
-        let change = row(Some("dialog-password-symbolic"), t("Change app PIN"), Some(&f("At least {a0} digits, separate from your phone's PIN", &[("a0", &lock::PIN_MIN)])));
-        change.set_activatable(true);
-        change.connect_activated(move |_| lock_ui::pin_request(&w, lock_ui::Request::Change, || {}));
-        g.add(&change);
-        let w = win.clone();
-        let bio = switch_row(t("Unlock with fingerprint"), Some(t("The PIN is still needed after a restart and every 72 hours.")), Some("auth-fingerprint-symbolic"), lock::biometric_enabled(), move |on| {
-            if on == lock::biometric_enabled() {
-                return;
+    let w = win.clone();
+    let change = row(Some("dialog-password-symbolic"), t("Change app PIN"), Some(&f("At least {a0} digits, separate from your phone's PIN", &[("a0", &lock::PIN_MIN)])));
+    change.set_activatable(true);
+    change.connect_activated(move |_| lock_ui::pin_request(&w, lock_ui::Request::Change, || {}));
+    g.add(&change);
+    let w = win.clone();
+    let bio = switch_row(t("Unlock with fingerprint"), Some(t("The PIN is still needed after a restart and every 72 hours.")), Some("auth-fingerprint-symbolic"), lock::biometric_enabled(), move |on| {
+        if on == lock::biometric_enabled() {
+            return;
+        }
+        if !on {
+            lock::disable_biometric();
+            return;
+        }
+        let w = w.clone();
+        rt::spawn_local(async move {
+            if !lock_ui::fingerprint_available().await {
+                w.toast(t("Set up a fingerprint on this phone first"));
+            } else if !(lock_ui::verify_fingerprint().await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default())) {
+                w.toast(t("Couldn't set up fingerprint unlock"));
             }
-            if !on {
-                lock::disable_biometric();
-                return;
-            }
-            let w = w.clone();
-            rt::spawn_local(async move {
-                if !lock_ui::fingerprint_available().await {
-                    w.toast(t("Set up a fingerprint on this phone first"));
-                } else if !(lock_ui::verify_fingerprint().await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default())) {
-                    w.toast(t("Couldn't set up fingerprint unlock"));
-                }
-            });
         });
-        bio.connect_map(|r| r.set_active(lock::biometric_enabled()));
-        g.add(&bio);
-        g.add(&choice_row(
-            win.widget(),
-            t("Lock again"),
-            Some("alarm-symbolic"),
-            vec![
-                ("IMMEDIATELY".to_string(), t("As soon as you leave the app").to_string()),
-                ("MINUTE_1".into(), t("After 1 minute away").into()),
-                ("MINUTES_5".into(), t("After 5 minutes away").into()),
-                ("MINUTES_15".into(), t("After 15 minutes away").into()),
-                ("HOUR_1".into(), t("After 1 hour away").into()),
-                ("RESTART".into(), t("Only when the app restarts").into()),
-            ],
-            &p.lock_timeout,
-            |v| {
-                let v = v.to_string();
-                prefs::update(|p| p.lock_timeout = v.clone());
-            },
-        ));
-    }
+    });
+    bio.connect_map(|r| r.set_active(lock::biometric_enabled()));
+    g.add(&bio);
+    let again = choice_row(
+        win.widget(),
+        t("Lock again"),
+        Some("alarm-symbolic"),
+        vec![
+            ("IMMEDIATELY".to_string(), t("As soon as you leave the app").to_string()),
+            ("MINUTE_1".into(), t("After 1 minute away").into()),
+            ("MINUTES_5".into(), t("After 5 minutes away").into()),
+            ("MINUTES_15".into(), t("After 15 minutes away").into()),
+            ("HOUR_1".into(), t("After 1 hour away").into()),
+            ("RESTART".into(), t("Only when the app restarts").into()),
+        ],
+        &p.lock_timeout,
+        |v| {
+            let v = v.to_string();
+            prefs::update(|p| p.lock_timeout = v.clone());
+        },
+    );
+    g.add(&again);
+    // These three only show while the lock is on. They stay in the group, so that the page doesn't jump when that changes.
+    let rows: [gtk::Widget; 3] = [change.upcast(), bio.upcast(), again.upcast()];
+    rows.iter().for_each(|r| r.set_visible(lock_on));
+    let weak = rows.map(|r| r.downgrade());
+    win.subscribe(&g, move |c| {
+        if *c == Changed::Prefs {
+            weak.iter().filter_map(|r| r.upgrade()).for_each(|r| r.set_visible(lock::enabled()));
+        }
+        weak[0].upgrade().is_some()
+    });
     g.add(&switch_row(t("Colour from wallpaper"), Some(t("Use your phone's accent colour instead of LinkCtrl's own")), Some("preferences-color-symbolic"), p.system_accent, |on| {
         let p = prefs::update(|p| p.system_accent = on);
         crate::theme::set_options(p.system_accent, p.reduce_transparency);
@@ -500,38 +509,14 @@ fn backup_group(win: &Window) -> adw::PreferencesGroup {
 pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let (sw, col) = widgets::page_column();
     col.append(&gtk::Label::builder().label(t("Settings")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).margin_bottom(4).build());
-    let build = {
-        let (w, col) = (win.clone(), col.clone());
-        move || {
-            while let Some(c) = col.last_child() {
-                if c.has_css_class("page-title") {
-                    break;
-                }
-                col.remove(&c);
-            }
-            let p = prefs::load();
-            let mut groups = vec![this_phone_group(&w, &p)];
-            groups.extend(plugins_group(&w, &p));
-            groups.extend([background_group(&w, &p), appearance_group(&w, &p), privacy_group(&w, &p), backup_group(&w)]);
-            for g in groups {
-                g.set_margin_top(14);
-                col.append(&g);
-            }
-        }
-    };
-    build();
-    // The lock rows depend on whether the lock is on: rebuild this tab when that changes.
-    let weak = col.downgrade();
-    let was = std::cell::Cell::new(lock::enabled());
-    win.subscribe(&col, move |c| {
-        if weak.upgrade().is_none() {
-            return false;
-        }
-        if *c == Changed::Prefs && was.get() != lock::enabled() {
-            was.set(lock::enabled());
-            build();
-        }
-        true
-    });
+    let w = win.clone();
+    let p = prefs::load();
+    let mut groups = vec![this_phone_group(&w, &p)];
+    groups.extend(plugins_group(&w, &p));
+    groups.extend([background_group(&w, &p), appearance_group(&w, &p), privacy_group(&w, &p), backup_group(&w)]);
+    for g in groups {
+        g.set_margin_top(14);
+        col.append(&g);
+    }
     sw
 }

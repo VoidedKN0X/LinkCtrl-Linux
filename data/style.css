@@ -73,6 +73,11 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
 .pin-dots { color: var(--window-fg-color); }
 .brand { font-weight: 700; font-size: 0.75em; letter-spacing: 2px; color: var(--ctrl-muted); }
 .pin-dots { font-size: 21pt; letter-spacing: 8px; }
+.error-text { color: var(--error-color); }
+image.hero { min-width: 72px; min-height: 72px; padding: 0; border-radius: 24px; background: var(--accent-bg-color); color: var(--accent-fg-color); }
+.lock-brand { font-size: 0.75em; letter-spacing: 0.15em; color: var(--ctrl-muted); }
+.pin-dot { min-width: 14px; min-height: 14px; border-radius: 999px; background: color-mix(in srgb, var(--window-fg-color) 20%, transparent); }
+.pin-dot.filled { background: var(--accent-bg-color); }
 .pin-key { min-width: 72px; min-height: 56px; font-size: 16.5pt; border-radius: 999px; }
 /* With the header bar's own 6: the back square 20 from the left, the last action 20 from the right. */
 headerbar.ctrl-backbar { padding: 12px 14px 8px 14px; min-height: 48px; background: var(--window-bg-color); box-shadow: none; }

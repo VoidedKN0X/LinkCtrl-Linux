@@ -2,7 +2,7 @@
 //! The window, what the UI keeps (devices, transfers, what paired devices told us), and what
 //! happens with the engine's events, with the window open or closed (background mode: notifications).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -90,7 +90,7 @@ pub struct Inner {
     pub devices: RefCell<BTreeMap<String, Dev>>,
     pub transfers: RefCell<HashMap<String, Transfer>>,
     pub listening: RefCell<Option<Result<u16, String>>>,
-    pub identity_saved: bool,
+    pub identity_saved: Cell<bool>,
     /// Weak: each screen keeps its own listener (release::tie), so a closed screen goes with it.
     listeners: RefCell<Vec<std::rc::Weak<Listener>>>,
     /// The device the Remote tab controls.
@@ -127,7 +127,7 @@ impl Window {
             devices: RefCell::new(map),
             transfers: RefCell::new(HashMap::new()),
             listening: RefCell::new(None),
-            identity_saved,
+            identity_saved: Cell::new(identity_saved),
             listeners: RefCell::new(vec![]),
             selected: RefCell::new(None),
             media: RefCell::new(HashMap::new()),
@@ -149,6 +149,8 @@ impl Window {
         });
         this.0.win.connect_is_active_notify(|w| {
             if w.is_active() {
+                // Back in the app: a locked keyring may ask for its password again.
+                crate::data::guard::ask_again();
                 crate::ui::lock::on_foreground();
                 if let Some(me) = Window::current() {
                     me.show_pending();

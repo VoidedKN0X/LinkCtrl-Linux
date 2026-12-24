@@ -165,11 +165,24 @@ fn startup(app: &adw::Application) {
     }
 
     // The engine runs from the start: connections don't wait for the window.
-    let (identity, saved) = data::identity::load_or_create();
+    // Until the keyring has given this phone's identity, nothing goes on the network: paired devices
+    // must never see another one.
+    let identity = data::identity::start(|id, saved| {
+        if let Some(w) = ui::window::Window::current() {
+            w.i().identity_saved.set(saved);
+            w.engine().go_on(id);
+            w.changed(ui::window::Changed::Listening);
+        }
+    });
+    let saved = identity.as_ref().is_none_or(|(_, saved)| *saved);
     let (tx, rx) = async_channel::unbounded();
     let engine = {
         let _g = rt::rt().enter();
-        net::Engine::start(data::prefs::engine_config(&p), identity, data::devices::trusted(), tx)
+        let (cfg, trusted) = (data::prefs::engine_config(&p), data::devices::trusted());
+        match identity {
+            Some((id, _)) => net::Engine::start(cfg, id, trusted, tx),
+            None => net::Engine::hold(cfg, net::tls::Identity::generate().expect("certificate"), trusted, tx),
+        }
     };
     let win = ui::window::Window::new(app, engine, saved);
     rt::spawn_local(async move {

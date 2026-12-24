@@ -23,7 +23,10 @@ pub fn run(_args: &[String]) -> i32 {
     }
     let p = crate::data::prefs::load();
     let cfg = crate::data::prefs::engine_config(&p);
-    let (id, saved) = crate::data::identity::load_or_create();
+    let crate::data::identity::Loaded::Ready(id, saved) = crate::data::identity::load_or_create() else {
+        eprintln!("the keyring didn't answer");
+        return 1;
+    };
     let (tx, rx) = async_channel::unbounded();
     let _guard = crate::rt::rt().enter();
     let e = net::Engine::start(cfg, id, devices::trusted(), tx);

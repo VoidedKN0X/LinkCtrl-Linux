@@ -49,7 +49,7 @@ fn peer_cert(s: &TlsStream<TcpStream>) -> Option<Vec<u8>> {
 
 /// We heard of a device (UDP or mDNS): connect to it, unless we're already linked.
 pub async fn connect_out(e: Arc<Engine>, ip: IpAddr, port: u16, id: String, protocol: i64) {
-    if protocol < packet::PROTOCOL_VERSION || !valid_device_id(&id) || id == e.device_id() {
+    if e.held() || protocol < packet::PROTOCOL_VERSION || !valid_device_id(&id) || id == e.device_id() {
         return;
     }
     if e.connected(&id) || e.rate_limited(&id) {

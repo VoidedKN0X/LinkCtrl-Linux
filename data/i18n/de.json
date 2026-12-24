@@ -1,4 +1,9 @@
 {
+"This phone's keyring isn't answering, so it can't be read now": "Der Schlüsselbund dieses Telefons antwortet nicht, daher kann er gerade nicht gelesen werden",
+"This phone's keyring isn't answering, so LinkCtrl can't show your devices who it is. Your paired devices are safe; it goes on by itself when the keyring answers.": "Der Schlüsselbund dieses Telefons antwortet nicht, daher kann sich LinkCtrl deinen Geräten nicht ausweisen. Deine gekoppelten Geräte bleiben erhalten; es geht von selbst weiter, sobald der Schlüsselbund antwortet.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher ist die Sperre noch an. Versuche es erneut.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Was dieses Telefon zum Prüfen deiner PIN aufbewahrt hat, ist weg, daher kann keine PIN mehr geprüft werden. Deine PIN ist nicht falsch. Mit „PIN vergessen?“ fängst du neu an.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Der Schlüsselbund dieses Telefons hat nicht geantwortet, daher konnte die PIN nicht geprüft werden. Versuche es erneut.",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und schalte dann das Entsperren per Fingerabdruck wieder ein.",
 "A solid tab bar instead of a see-through one": "Eine undurchsichtige Tab-Leiste statt einer durchscheinenden",
 "About": "Über",

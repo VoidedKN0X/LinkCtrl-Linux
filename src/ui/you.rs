@@ -48,11 +48,11 @@ pub fn open(win: &Window) {
         let _ = std::fs::create_dir_all(&dir);
         crate::plugins::share::open_uri(&w, &gtk::gio::File::for_path(&dir).uri());
     }));
-    let fp = widgets::row(Some("channel-secure-symbolic"), t("Certificate fingerprint (SHA-256)"), Some(&crate::net::tls::fingerprint(&e.identity.cert_der)));
+    let fp = widgets::row(Some("channel-secure-symbolic"), t("Certificate fingerprint (SHA-256)"), Some(&if e.held() { t("This phone's keyring isn't answering, so it can't be read now").to_string() } else { crate::net::tls::fingerprint(&e.identity.cert_der) }));
     fp.set_subtitle_lines(0);
     fp.set_subtitle_selectable(true);
     g.add(&fp);
-    if !win.i().identity_saved {
+    if !win.i().identity_saved.get() {
         g.add(&widgets::row(Some("dialog-warning-symbolic"), t("The keyring isn't available"), Some(t("This phone gets a new identity every time LinkCtrl starts, so paired devices have to pair again."))));
     }
     col.append(&g);

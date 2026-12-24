@@ -162,8 +162,22 @@ pub(crate) struct Peer {
     pub pair_gen: u64,
 }
 
+/// This device's identity. Until the keyring has given the saved one, a stand-in that is never shown
+/// to another device: the network part only starts with the real one ([Engine::go_on]).
+pub struct Mine {
+    known: OnceLock<Identity>,
+    stand_in: Identity,
+}
+
+impl std::ops::Deref for Mine {
+    type Target = Identity;
+    fn deref(&self) -> &Identity {
+        self.known.get().unwrap_or(&self.stand_in)
+    }
+}
+
 pub struct Engine {
-    pub identity: Identity,
+    pub identity: Mine,
     cfg: Mutex<Config>,
     tx: async_channel::Sender<Event>,
     pub(crate) peers: Mutex<HashMap<String, Peer>>,
@@ -205,8 +219,15 @@ pub fn now_secs() -> i64 {
 impl Engine {
     /// Starts listening and announcing. `trusted`: paired devices and their certificates.
     pub fn start(cfg: Config, identity: Identity, trusted: HashMap<String, Vec<u8>>, tx: async_channel::Sender<Event>) -> Arc<Engine> {
+        let e = Self::hold(cfg, identity.clone(), trusted, tx);
+        e.go_on(identity);
+        e
+    }
+
+    /// An engine that does nothing on the network until [Engine::go_on].
+    pub fn hold(cfg: Config, stand_in: Identity, trusted: HashMap<String, Vec<u8>>, tx: async_channel::Sender<Event>) -> Arc<Engine> {
         let e = Arc::new(Engine {
-            identity,
+            identity: Mine { known: OnceLock::new(), stand_in },
             cfg: Mutex::new(cfg),
             tx,
             peers: Mutex::new(HashMap::new()),
@@ -221,9 +242,20 @@ impl Engine {
             pause: Mutex::default(),
         });
         let _ = ENGINE.set(e.clone());
-        let e2 = e.clone();
-        crate::rt::rt().spawn(async move { discovery::start(e2).await });
         e
+    }
+
+    /// This device's identity is there: starts listening and announcing.
+    pub fn go_on(self: &Arc<Self>, identity: Identity) {
+        if self.identity.known.set(identity).is_ok() {
+            let e2 = self.clone();
+            crate::rt::rt().spawn(async move { discovery::start(e2).await });
+        }
+    }
+
+    /// Still waiting for this device's identity.
+    pub fn held(&self) -> bool {
+        self.identity.known.get().is_none()
     }
 
     pub fn config(&self) -> Config {

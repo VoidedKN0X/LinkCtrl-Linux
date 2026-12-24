@@ -178,6 +178,7 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
                 pulse.stop(&ring);
             }
             let text = match listening {
+                _ if w.engine().held() => t("This phone's keyring isn't answering, so LinkCtrl can't show your devices who it is. Your paired devices are safe; it goes on by itself when the keyring answers.").to_string(),
                 Some(Err(e)) => f("Couldn't listen for connections: {error}", &[("error", &e)]),
                 _ if ips.is_empty() => t("Not connected to a network. Join the same Wi-Fi as your computer.").to_string(),
                 _ => t("Open KDE Connect, GSConnect or Valent on your computer, on the same network, and pair from either side.").to_string(),

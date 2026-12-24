@@ -4,6 +4,10 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-24)
+
+The app PIN page shows a dot for every digit you type again, and a wrong PIN is shown in red. Turning the app lock on or off no longer jumps back to the top of Settings.
+
 ## v1.0.13 (2026-12-24)
 
 After wrong PINs, the wait goes on while LinkCtrl is closed, and a wait that is over no longer starts again when you open LinkCtrl again.

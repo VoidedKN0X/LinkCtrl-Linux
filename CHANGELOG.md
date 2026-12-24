@@ -4,6 +4,10 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-24)
+
+After wrong PINs, the wait goes on while LinkCtrl is closed, and a wait that is over no longer starts again when you open LinkCtrl again.
+
 ## v1.0.12 (2026-12-24)
 
 When the phone's keyring doesn't answer at the start, LinkCtrl no longer makes a new identity for this phone (paired computers then didn't know it any more). It says that it can't connect yet and goes on by itself when the keyring answers. A PIN that couldn't be checked is no longer called wrong and isn't counted, and the app lock doesn't turn off while the keyring isn't answering.

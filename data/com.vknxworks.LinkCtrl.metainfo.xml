@@ -86,6 +86,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.13" date="2026-12-24">
+      <description>
+        <p>After wrong PINs, the wait goes on while LinkCtrl is closed, and a wait that is over no longer starts again when you open LinkCtrl again.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LinkCtrl-Linux/releases/tag/v1.0.13</url>
+    </release>
     <release version="1.0.12" date="2026-12-24">
       <description>
         <p>When the phone's keyring doesn't answer at the start, LinkCtrl no longer makes a new identity for this phone (paired computers then didn't know it any more). It says that it can't connect yet and goes on by itself when the keyring answers. A PIN that couldn't be checked is no longer called wrong and isn't counted, and the app lock doesn't turn off while the keyring isn't answering.</p>

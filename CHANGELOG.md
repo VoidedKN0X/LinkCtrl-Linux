@@ -4,6 +4,10 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-24)
+
+When the phone's keyring doesn't answer at the start, LinkCtrl no longer makes a new identity for this phone (paired computers then didn't know it any more). It says that it can't connect yet and goes on by itself when the keyring answers. A PIN that couldn't be checked is no longer called wrong and isn't counted, and the app lock doesn't turn off while the keyring isn't answering.
+
 ## v1.0.11 (2026-12-24)
 
 Pairing is more reliable: an answer that comes at once can no longer undo a pairing you just accepted, and a new request right after you declined is no longer lost. While LinkCtrl is locked, its PIN page no longer wakes the phone twice a second.

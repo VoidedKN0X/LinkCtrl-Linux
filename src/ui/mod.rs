@@ -10,6 +10,7 @@ pub mod frametest;
 pub mod device;
 pub mod devices;
 pub mod home;
+pub mod cover;
 pub mod lock;
 pub mod remote;
 pub mod settings;

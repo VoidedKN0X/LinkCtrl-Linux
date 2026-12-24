@@ -113,7 +113,8 @@ impl Window {
         let nav = adw::NavigationView::new();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
-        let win = adw::ApplicationWindow::builder().application(app).title("LinkCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("LinkCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
+        crate::ui::cover::install(&win, &toasts);
         let mut map = BTreeMap::new();
         for k in devices::list() {
             map.insert(k.id.clone(), Dev { id: k.id.clone(), name: k.name.clone(), kind: k.kind.clone(), paired: true, connected: false, pair: PairState::Paired, key: None, battery: None, addr: k.last_ip.clone(), info: None });
@@ -190,6 +191,8 @@ impl Window {
         self.0.nav.pop();
     }
     pub fn present(&self) {
+        // Locked before it's on the screen again, not once it is.
+        crate::ui::lock::before_showing();
         self.0.win.present();
     }
     pub fn visible(&self) -> bool {

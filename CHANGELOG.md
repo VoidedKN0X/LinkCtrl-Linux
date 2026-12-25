@@ -4,6 +4,10 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.16 (2026-12-25)
+
+Damaged settings, paired devices and lock files no longer count as empty: they are kept under another name, you are told once, and the app lock stays on. When this phone's identity can't be read, LinkCtrl says so and never replaces it by itself; it only makes a new one when you ask for it. Text you were typing stays when you unlock LinkCtrl. When unpairing a device can't be saved, LinkCtrl says so and the device stays paired; that part, and telling the other device, were only checked with automatic tests.
+
 ## v1.0.15 (2026-12-24)
 
 the app lock now covers everything of LinkCtrl, open dialogs included. After unlocking, what was open and typed is still there.

@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::intact::{self, State};
 use crate::net;
 
 /// A command on this phone that paired computers may run (KDE Connect's "Run command", the other way round).
@@ -170,27 +171,25 @@ fn path() -> PathBuf {
 }
 
 pub fn load() -> Prefs {
-    let p: Option<Prefs> = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok());
-    match p {
-        Some(p) => p,
-        None => {
-            let p = Prefs::default();
+    let (mut p, state) = intact::load_checked::<Prefs>(&path());
+    match state {
+        State::Good => {}
+        State::Missing => save_file(&p),
+        _ => {
+            // What paired devices may do can be what couldn't be read: the stricter choice.
+            p.sms = false;
+            p.contacts = false;
+            p.run_commands = false;
+            p.sftp = false;
             save_file(&p);
-            p
         }
     }
+    p
 }
 
 fn save_file(p: &Prefs) {
-    let path = path();
-    if let Some(d) = path.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
     if let Ok(j) = serde_json::to_vec_pretty(p) {
-        let tmp = path.with_extension("json.tmp");
-        if crate::data::write_private(&tmp, &j).is_ok() {
-            let _ = std::fs::rename(&tmp, &path);
-        }
+        let _ = intact::write(&path(), &j);
     }
 }
 

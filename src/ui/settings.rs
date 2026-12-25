@@ -342,6 +342,7 @@ fn privacy_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
     let change = row(Some("dialog-password-symbolic"), t("Change app PIN"), Some(&f("At least {a0} digits, separate from your phone's PIN", &[("a0", &lock::PIN_MIN)])));
     change.set_activatable(true);
     change.connect_activated(move |_| lock_ui::pin_request(&w, lock_ui::Request::Change, || {}));
+    sw.bind_property("active", &change, "visible").sync_create().build();
     g.add(&change);
     let w = win.clone();
     let bio = switch_row(t("Unlock with fingerprint"), Some(t("The PIN is still needed after a restart and every 72 hours.")), Some("auth-fingerprint-symbolic"), lock::biometric_enabled(), move |on| {
@@ -362,6 +363,7 @@ fn privacy_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         });
     });
     bio.connect_map(|r| r.set_active(lock::biometric_enabled()));
+    sw.bind_property("active", &bio, "visible").sync_create().build();
     g.add(&bio);
     let again = choice_row(
         win.widget(),

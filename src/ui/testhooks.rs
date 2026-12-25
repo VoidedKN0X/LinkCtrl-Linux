@@ -53,7 +53,7 @@ fn run(w: &Window, l: &str) {
         "theme" => crate::theme::apply(&a),
         "pair" => w.request_pair(&a),
         "accept" => w.accept_pair(&a),
-        "unpair" => w.unpair(&a),
+        "unpair" => _ = w.unpair(&a),
         "ping" => {
             plugins::send_ping(w, &a, Some(&rest));
         }

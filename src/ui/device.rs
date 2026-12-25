@@ -239,8 +239,9 @@ fn fill(win: &Window, id: &str, col: &gtk::Box, title: &gtk::Label, sub: &gtk::L
         unpair.connect_activated(move |_| {
             let (w2, i2) = (w.clone(), i.clone());
             widgets::confirm(w.widget(), &f("Unpair {name}?", &[("name", &n)]), Some(t("It won't be able to reach this phone until you pair again.")), t("Unpair"), true, move || {
-                w2.unpair(&i2);
-                w2.pop();
+                if w2.unpair(&i2) {
+                    w2.pop();
+                }
             });
         });
         list.append(&unpair);

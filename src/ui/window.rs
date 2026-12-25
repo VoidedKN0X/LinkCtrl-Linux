@@ -382,7 +382,9 @@ impl Window {
                 self.changed(Changed::Devices);
             }
             Event::Unpaired(id) => {
-                devices::remove(&id);
+                if !devices::dropped(&id) {
+                    self.toast(t("A device ended the pairing, but this couldn't be saved. Is this phone's storage full?"));
+                }
                 plugins::sftp::revoke(Some(&id));
                 let connected = self.engine().connected(&id);
                 if connected {
@@ -521,8 +523,14 @@ impl Window {
         self.changed(Changed::Devices);
     }
 
-    pub fn unpair(&self, id: &str) {
+    /// Here first: only when that's on disk the other device is told. False: still paired.
+    pub fn unpair(&self, id: &str) -> bool {
+        if !devices::remove(id) {
+            self.toast(t("Still paired: this couldn't be saved. Is this phone's storage full?"));
+            return false;
+        }
         self.engine().unpair(id);
+        true
     }
 
     // ---------------------------------------------------------------- transfers
@@ -596,4 +604,18 @@ impl Window {
         let name = self.device(id).map(|d| d.name).unwrap_or_default();
         self.toast(&if n == 1 { f("Sending a file to {name}", &[("name", &name)]) } else { f("Sending {n} files to {name}", &[("n", &n), ("name", &name)]) });
     }
+}
+
+/// Says once what of the app's own files couldn't be read.
+pub fn tell_unreadable(win: &impl IsA<gtk::Widget>) {
+    // Behind the app lock the note stays where it is: unlocking calls this again.
+    if win.as_ref().downcast_ref::<adw::ApplicationWindow>().is_some_and(crate::ui::cover::shown) {
+        return;
+    }
+    let dir = crate::data::prefs::dir();
+    crate::ui::unreadable::tell(win, &[
+        (dir.join("settings.json"), t("Settings: some are back to what they were at the start, and reading text messages and contacts and running commands are off. Check them.")),
+        (dir.join("devices.json"), t("Paired devices: one may be missing (pair it again), and some may do less than before. Look on each device's page.")),
+        (crate::data::lock::lost_file(), t("App lock: what it saved was damaged, so the lock is off now. Set a PIN again.")),
+    ]);
 }

@@ -45,6 +45,7 @@ mod data;
 #[cfg(feature = "testhooks")]
 mod headless;
 mod i18n;
+mod intact;
 mod net;
 mod plugins;
 mod rt;
@@ -167,13 +168,20 @@ fn startup(app: &adw::Application) {
     // The engine runs from the start: connections don't wait for the window.
     // Until the keyring has given this phone's identity, nothing goes on the network: paired devices
     // must never see another one.
-    let identity = data::identity::start(|id, saved| {
-        if let Some(w) = ui::window::Window::current() {
-            w.i().identity_saved.set(saved);
-            w.engine().go_on(id);
-            w.changed(ui::window::Changed::Listening);
-        }
-    });
+    let identity = data::identity::start(
+        |id, saved| {
+            if let Some(w) = ui::window::Window::current() {
+                w.i().identity_saved.set(saved);
+                w.engine().go_on(id);
+                w.changed(ui::window::Changed::Listening);
+            }
+        },
+        || {
+            if let Some(w) = ui::window::Window::current() {
+                w.changed(ui::window::Changed::Listening);
+            }
+        },
+    );
     let saved = identity.as_ref().is_none_or(|(_, saved)| *saved);
     let (tx, rx) = async_channel::unbounded();
     let engine = {
@@ -212,6 +220,7 @@ fn startup(app: &adw::Application) {
     if data::lock::enabled() && !data::lock::is_open() {
         ui::lock::lock_screen(&win);
     }
+    ui::window::tell_unreadable(win.widget());
     if p.background {
         ui::settings::set_hold(app, true);
     }
@@ -305,6 +314,8 @@ fn main() -> glib::ExitCode {
     }
     data::guard::harden_process();
     let _ = rt::rt();
+    // How the lock's file is, before anything is written.
+    data::lock::init();
     // "Forgot PIN?" that was cut off is finished before anything shows.
     if data::reset::pending() {
         data::reset::run();
@@ -312,11 +323,8 @@ fn main() -> glib::ExitCode {
     // The app lock's state in the keyring and in the app's files are brought in line, off the start
     // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
     std::thread::spawn(|| {
-        if data::lock::reconcile() {
-            gtk::glib::MainContext::default().invoke(|| {
-                ui::lock::on_foreground();
-            });
-        }
+        let turned_on = data::lock::reconcile();
+        gtk::glib::MainContext::default().invoke(move || ui::lock::settled(turned_on));
     });
     gio::resources_register_include!("linkctrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_OPEN).build();

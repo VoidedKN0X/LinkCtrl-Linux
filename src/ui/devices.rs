@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 
-use crate::data::prefs;
+use crate::data::{identity, prefs};
 use crate::i18n::{f, t};
 use crate::net::PairState;
 use crate::ui::widgets::{self, section};
@@ -123,6 +123,37 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let hint = gtk::Label::builder().css_classes(["dim-label"]).margin_top(10).wrap(true).justify(gtk::Justification::Center).build();
     col.append(&hint);
 
+    // The saved identity can't be used: it's only replaced when you choose that.
+    let broken = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).css_classes(["ctrl-card"]).margin_top(16).visible(false).build();
+    broken.append(&gtk::Label::builder().label(t("This phone's identity can't be read")).xalign(0.0).wrap(true).css_classes(["heading"]).build());
+    broken.append(&gtk::Label::builder().label(t("Your paired devices know this phone by it, so LinkCtrl doesn't replace it by itself. Until it can be read again, nothing connects. Nothing was deleted.")).xalign(0.0).wrap(true).css_classes(["dim-label"]).build());
+    let again = gtk::Button::builder().label(t("Try again")).css_classes(["suggested-action"]).build();
+    let fresh = gtk::Button::builder().label(t("New identity")).build();
+    let tried = Rc::new(std::cell::Cell::new(false));
+    {
+        let tried = tried.clone();
+        again.connect_clicked(move |b| {
+            b.set_sensitive(false);
+            tried.set(true);
+            crate::data::guard::ask_again();
+            identity::choose(identity::Choice::TryAgain);
+        });
+        let w = win.clone();
+        fresh.connect_clicked(move |_| {
+            widgets::confirm(w.widget(), t("Make a new identity?"), Some(t("You then have to pair every device again. The old file is kept.")), t("New identity"), true, || identity::choose(identity::Choice::New));
+        });
+    }
+    let buttons = gtk::Box::builder().spacing(8).homogeneous(true).build();
+    for b in [&again, &fresh] {
+        if let Some(l) = b.child().and_downcast::<gtk::Label>() {
+            l.set_wrap(true);
+            l.set_justify(gtk::Justification::Center);
+        }
+        buttons.append(b);
+    }
+    broken.append(&buttons);
+    col.append(&broken);
+
     // The firewall card, when postmarketOS' firewall has no rule for KDE Connect.
     let fw = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).css_classes(["ctrl-card"]).margin_top(16).visible(false).build();
     fw.append(&gtk::Label::builder().label(t("The firewall blocks KDE Connect")).xalign(0.0).wrap(true).css_classes(["heading"]).build());
@@ -143,7 +174,15 @@ pub fn view(win: &Window) -> gtk::ScrolledWindow {
 
     let refresh_hero = {
         let (w, pulse, name, meta, status_box, ring, disc, hint, fw) = (win.clone(), pulse.clone(), name.clone(), meta.clone(), status_box.clone(), ring.clone(), disc.clone(), hint.clone(), fw.clone());
+        let (broken, again, tried) = (broken.clone(), again.clone(), tried.clone());
         move || {
+            let lost = w.engine().held() && identity::broken();
+            broken.set_visible(lost);
+            hint.set_visible(!lost);
+            again.set_sensitive(true);
+            if tried.replace(false) && lost {
+                w.toast(t("It still can't be read"));
+            }
             let c = w.engine().config();
             name.set_label(&c.name);
             disc.set_icon_name(Some(crate::ui::window::kind_icon(&c.kind)));

@@ -64,6 +64,7 @@ pub fn run() -> bool {
         return false;
     }
     test_kill("unlocked");
+    crate::intact::forget(&prefs::dir());
     cancel();
     true
 }
@@ -71,11 +72,13 @@ pub fn run() -> bool {
 /// Every paired device; a connected one is told, when LinkCtrl's network part runs.
 fn erase() -> bool {
     use crate::data::devices;
-    for d in devices::list() {
-        if let Some(e) = crate::net::engine() {
-            e.unpair(&d.id);
-        }
-        devices::remove(&d.id);
+    // Here first; a device is only told when it's gone from this phone.
+    let all = devices::list();
+    if !devices::forget_file() {
+        return false;
     }
-    devices::none_stored()
+    if let Some(e) = crate::net::engine() {
+        all.iter().for_each(|d| e.unpair(&d.id));
+    }
+    true
 }

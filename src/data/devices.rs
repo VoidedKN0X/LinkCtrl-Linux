@@ -7,6 +7,8 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::intact;
+
 #[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct Known {
@@ -44,13 +46,17 @@ impl Known {
     pub fn start_pairing(&mut self) -> bool {
         let new = self.cert.is_empty();
         if new {
-            for p in OFF_AT_PAIRING {
-                if self.enabled(p) {
-                    self.disabled.push(p.to_string());
-                }
-            }
+            self.restrict();
         }
         new
+    }
+
+    fn restrict(&mut self) {
+        for p in OFF_AT_PAIRING {
+            if self.enabled(p) {
+                self.disabled.push(p.to_string());
+            }
+        }
     }
 }
 
@@ -65,7 +71,13 @@ pub fn list() -> Vec<Known> {
     if let Some(l) = c.as_ref() {
         return l.clone();
     }
-    let l: Vec<Known> = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let (mut l, state) = intact::load_checked::<Vec<Known>>(&path());
+    if state.suspect() {
+        // (Of a damaged row there may be too little left to be a device.)
+        l.retain(|k| !k.id.is_empty() && !k.cert.is_empty());
+        // What a device may not do can be what couldn't be read.
+        l.iter_mut().for_each(Known::restrict);
+    }
     *c = Some(l.clone());
     l
 }
@@ -74,18 +86,14 @@ pub fn get(id: &str) -> Option<Known> {
     list().into_iter().find(|k| k.id == id)
 }
 
-fn save(all: &[Known]) {
+fn write_list(path: &std::path::Path, all: &[Known]) -> bool {
+    serde_json::to_vec_pretty(all).is_ok_and(|j| intact::write(path, &j).is_ok())
+}
+
+/// False: the list isn't on disk (full); it counts until LinkCtrl closes.
+fn save(all: &[Known]) -> bool {
     *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some(all.to_vec());
-    let p = path();
-    if let Some(d) = p.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
-    if let Ok(j) = serde_json::to_vec_pretty(all) {
-        let tmp = p.with_extension("json.tmp");
-        if crate::data::write_private(&tmp, &j).is_ok() {
-            let _ = std::fs::rename(&tmp, &p);
-        }
-    }
+    write_list(&path(), all)
 }
 
 /// Changes (or adds) the device `id`.
@@ -102,15 +110,33 @@ pub fn update(id: &str, f: impl FnOnce(&mut Known)) {
     save(&all);
 }
 
-pub fn remove(id: &str) {
-    let mut all = list();
+/// The list without `id`; None when it isn't in it.
+fn without(mut all: Vec<Known>, id: &str) -> Option<Vec<Known>> {
+    let n = all.len();
     all.retain(|k| k.id != id);
-    save(&all);
+    (all.len() < n).then_some(all)
 }
 
-/// No paired device is left in the file (not in memory: what is on the storage counts).
-pub fn none_stored() -> bool {
-    !std::fs::read(path()).is_ok_and(|b| serde_json::from_slice::<Vec<Known>>(&b).map_or(true, |l| !l.is_empty()))
+/// Unpairing from this phone. False: it isn't on disk, and the device is still paired.
+pub fn remove(id: &str) -> bool {
+    let Some(all) = without(list(), id) else { return true };
+    if !write_list(&path(), &all) {
+        return false;
+    }
+    *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some(all);
+    true
+}
+
+/// The device ended the pairing: here it's over in any case. False: only until LinkCtrl closes, it isn't on disk.
+pub fn dropped(id: &str) -> bool {
+    without(list(), id).is_none_or(|all| save(&all))
+}
+
+/// "Forgot PIN?", when no device is left: the file goes, also one that couldn't be read. False: it is still there.
+pub fn forget_file() -> bool {
+    let _ = std::fs::remove_file(path());
+    *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some(vec![]);
+    path().symlink_metadata().is_err()
 }
 
 /// What the engine needs: paired devices' certificates.
@@ -131,6 +157,31 @@ mod tests {
             assert!(!k.enabled(p), "{p}");
         }
         assert!(k.enabled("battery") && k.enabled("share") && k.enabled("notifications"));
+    }
+
+    /// (The build machine is root, whom a folder without write permission doesn't stop: only this thread isn't.)
+    #[test]
+    fn a_list_that_is_not_written_says_so() {
+        use std::os::unix::fs::PermissionsExt;
+        unsafe extern "C" {
+            fn setfsuid(uid: u32) -> i32;
+        }
+        unsafe { setfsuid(65534) };
+        let d = std::env::temp_dir().join(format!("linkctrl-devices-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let p = d.join("devices.json");
+        let two: Vec<Known> = ["a", "b"].iter().map(|i| Known { id: i.to_string(), ..Default::default() }).collect();
+        assert!(write_list(&p, &two));
+        std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o500)).unwrap();
+        assert!(std::fs::write(d.join("x"), "x").is_err(), "nothing can be written here");
+        let one = without(two.clone(), "a").unwrap();
+        assert!(!write_list(&p, &one));
+        assert_eq!(intact::load::<Vec<Known>>(&p).len(), 2);
+        std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(write_list(&p, &one));
+        assert_eq!(intact::load::<Vec<Known>>(&p)[0].id, "b");
+        assert!(without(two, "c").is_none(), "nothing to write");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

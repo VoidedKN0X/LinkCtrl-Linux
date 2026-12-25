@@ -23,8 +23,8 @@ pub fn run(_args: &[String]) -> i32 {
     }
     let p = crate::data::prefs::load();
     let cfg = crate::data::prefs::engine_config(&p);
-    let crate::data::identity::Loaded::Ready(id, saved) = crate::data::identity::load_or_create() else {
-        eprintln!("the keyring didn't answer");
+    let crate::data::identity::Loaded::Ready(id, saved) = crate::data::identity::load(false) else {
+        eprintln!("the keyring didn't answer, or the saved identity can't be used");
         return 1;
     };
     let (tx, rx) = async_channel::unbounded();
@@ -71,7 +71,7 @@ async fn main(e: Arc<net::Engine>, rx: async_channel::Receiver<Event>) -> i32 {
             Event::PairFailed { id, reason } => println!("PAIR-FAILED {id} {reason:?}"),
             Event::Unpaired(id) => {
                 println!("UNPAIRED {id}");
-                devices::remove(&id);
+                devices::dropped(&id);
             }
             Event::Packet { id, packet, payload } => {
                 let pl = match payload {

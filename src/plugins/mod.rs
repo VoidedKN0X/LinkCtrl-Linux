@@ -8,6 +8,7 @@ pub mod battery;
 pub mod clipboard;
 pub mod contacts;
 pub mod dbus;
+pub mod feedback;
 pub mod findmyphone;
 pub mod mpris;
 pub mod notifications;

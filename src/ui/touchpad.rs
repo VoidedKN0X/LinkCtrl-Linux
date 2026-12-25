@@ -104,7 +104,7 @@ fn surface(win: &Window, id: &str, presenter: bool) -> gtk::Box {
                         if s.points.len() == 1 && s.moved < 8.0 {
                             s.holding = true;
                             send(&w, &id, json!({"singlehold": true}));
-                            crate::app::haptic("button-pressed");
+                            crate::app::haptic(crate::haptic::FIRM);
                         }
                     }));
                 }
@@ -250,7 +250,7 @@ fn keyboard(win: &Window, id: &str) -> gtk::Box {
         let (w, id, mods) = (win.clone(), id.to_string(), mods.clone());
         b.connect_clicked(move |_| {
             send(&w, &id, modifiers(&mods, json!({"specialKey": code})));
-            crate::app::haptic("button-pressed");
+            crate::app::haptic(crate::haptic::TOUCH);
         });
         b.upcast::<gtk::Widget>()
     };
@@ -283,12 +283,12 @@ fn presenter_buttons(win: &Window, id: &str) -> gtk::Box {
     let (w, i) = (win.clone(), id.to_string());
     prev.connect_clicked(move |_| {
         send(&w, &i, json!({"specialKey": 8}));
-        crate::app::haptic("button-pressed");
+        crate::app::haptic(crate::haptic::FIRM);
     });
     let (w, i) = (win.clone(), id.to_string());
     next.connect_clicked(move |_| {
         send(&w, &i, json!({"specialKey": 9}));
-        crate::app::haptic("button-pressed");
+        crate::app::haptic(crate::haptic::FIRM);
     });
     big.append(&prev);
     big.append(&next);

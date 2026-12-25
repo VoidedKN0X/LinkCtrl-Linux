@@ -44,6 +44,7 @@ mod app;
 mod data;
 #[cfg(feature = "testhooks")]
 mod headless;
+mod haptic;
 mod i18n;
 mod intact;
 mod net;

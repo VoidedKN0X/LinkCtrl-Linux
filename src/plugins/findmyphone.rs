@@ -2,47 +2,32 @@
 //! Find my phone: a paired device rings this phone (feedbackd's incoming-call feedback, through
 //! silent mode, until you tap "Found it"); and ringing the other device from here.
 
-use std::cell::Cell;
+use std::cell::RefCell;
 
 use adw::prelude::*;
-use gtk::{gio, glib};
+use gtk::gio;
 use serde_json::json;
 
-use super::dbus;
+use super::feedback::Signal;
 use crate::i18n::{f, t};
 use crate::net::Packet;
 use crate::ui::window::Window;
 
 thread_local! {
-    static RINGING: Cell<Option<u32>> = const { Cell::new(None) };
-    static SHOWN: std::cell::RefCell<Option<adw::Dialog>> = const { std::cell::RefCell::new(None) };
+    static RINGING: RefCell<Option<Signal>> = const { RefCell::new(None) };
+    static SHOWN: RefCell<Option<adw::Dialog>> = const { RefCell::new(None) };
 }
 
-const FEEDBACK: &str = "org.sigxcpu.Feedback";
+/// Rings on until "Found it", but no longer than this.
+const RING_S: i32 = 300;
 
 pub fn start(_win: &Window) {}
 
-/// Test instances use a short tick instead of the ringtone.
-fn event() -> &'static str {
-    if crate::test_mode() { "button-pressed" } else { "phone-incoming-call" }
-}
-
 pub fn ring(win: &Window, id: &str) {
     let name = win.device(id).map(|d| d.name).unwrap_or_default();
-    if RINGING.with(|r| r.get()).is_none() {
-        if let Some(conn) = dbus::session() {
-            crate::rt::spawn_local(async move {
-                let hints = glib::VariantDict::new(None);
-                hints.insert_value("profile", &"full".to_variant());
-                hints.insert_value("important", &true.to_variant());
-                let timeout: i32 = if crate::test_mode() { 2 } else { -1 };
-                let r = dbus::call(&conn, FEEDBACK, "/org/sigxcpu/Feedback", FEEDBACK, "TriggerFeedback", Some(&(crate::app_id(), event(), hints.end(), timeout).to_variant())).await;
-                if let Ok(v) = r {
-                    RINGING.with(|r| r.set(v.child_value(0).get::<u32>()));
-                }
-            });
-        }
-    }
+    // (Asked again while it rings: the five minutes start again.)
+    let s = Signal::start(crate::app_id(), "phone-incoming-call", &[("profile", "full".to_variant()), ("important", true.to_variant())], RING_S);
+    RINGING.with(|r| r.replace(Some(s)));
     // A full-width "Found it" over the app, and a notification for the lock screen.
     let n = gio::Notification::new(&f("{name} is looking for this phone", &[("name", &name)]));
     n.set_priority(gio::NotificationPriority::Urgent);
@@ -73,13 +58,7 @@ pub fn ring(win: &Window, id: &str) {
 
 /// "Found it": stop ringing.
 pub fn stop() {
-    if let Some(id) = RINGING.with(|r| r.take()) {
-        if let Some(conn) = dbus::session() {
-            crate::rt::spawn_local(async move {
-                let _ = dbus::call(&conn, FEEDBACK, "/org/sigxcpu/Feedback", FEEDBACK, "EndFeedback", Some(&(id,).to_variant())).await;
-            });
-        }
-    }
+    RINGING.with(|r| r.take());
     if let Some(w) = Window::current() {
         w.app().withdraw_notification("findmyphone");
     }

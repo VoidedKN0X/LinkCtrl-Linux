@@ -86,6 +86,7 @@ fn unlocked(win: &Window) {
 struct Pad {
     root: gtk::Box,
     message: gtk::Label,
+    room: gtk::Stack,
     dots: gtk::Box,
     pin: Rc<RefCell<String>>,
     confirm: gtk::Button,
@@ -105,17 +106,21 @@ fn pad(title: &str) -> Rc<Pad> {
     root.append(&gtk::Label::builder().label("VKNXWORKS · CTRL").css_classes(["lock-brand"]).build());
     root.append(&gtk::Label::builder().label(title).css_classes(["title-1"]).wrap(true).justify(gtk::Justification::Center).build());
     let message = gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).max_width_chars(30).css_classes(["dim-label"]).build();
-    root.append(&message);
+    message.set_valign(gtk::Align::Start);
+    let room = gtk::Stack::new();
+    room.add_child(&message);
+    room.set_visible_child(&message);
+    root.append(&room);
     let dots = gtk::Box::builder().spacing(10).halign(gtk::Align::Center).margin_top(6).margin_bottom(6).build();
     dots.set_size_request(-1, 16);
     root.append(&dots);
     let keys = gtk::Grid::builder().row_spacing(10).column_spacing(14).halign(gtk::Align::Center).build();
     root.append(&keys);
-    let confirm = gtk::Button::builder().label(t("OK")).css_classes(["pill", "suggested-action"]).halign(gtk::Align::Center).visible(false).build();
+    let confirm = gtk::Button::builder().label(t("OK")).css_classes(["pill", "suggested-action"]).halign(gtk::Align::Center).sensitive(false).opacity(0.0).build();
     let bottom = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).halign(gtk::Align::Center).build();
     root.append(&confirm);
     root.append(&bottom);
-    Rc::new(Pad { root, message, dots, pin: Rc::new(RefCell::new(String::new())), confirm, bottom, keys })
+    Rc::new(Pad { root, message, room, dots, pin: Rc::new(RefCell::new(String::new())), confirm, bottom, keys })
 }
 
 impl Pad {
@@ -131,6 +136,21 @@ impl Pad {
             }
             self.dots.append(&d);
         }
+    }
+    /// Keeps the room of the longest of [texts] above the digits, so the keys stay where they are when the text goes
+    /// or changes. (Only the page of a stack that shows is seen or read aloud; its size is that of the largest.)
+    fn keep_room(&self, texts: &[&str]) {
+        for x in texts {
+            let l = gtk::Label::builder().label(*x).wrap(true).justify(gtk::Justification::Center).max_width_chars(30).accessible_role(gtk::AccessibleRole::Presentation).build();
+            l.update_state(&[gtk::accessible::State::Hidden(true)]);
+            self.room.add_child(&l);
+        }
+    }
+    /// The button below the digits; its room stays while it is hidden, for the same reason.
+    fn show_confirm(&self, on: bool) {
+        self.confirm.set_sensitive(on);
+        self.confirm.set_opacity(if on { 1.0 } else { 0.0 });
+        self.confirm.update_state(&[gtk::accessible::State::Hidden(!on)]);
     }
     fn set_message(&self, text: &str, error: bool) {
         self.message.set_label(text);
@@ -151,8 +171,8 @@ impl Pad {
             }
             glib::ControlFlow::Continue
         });
-        // A short buzz through feedbackd, as Android's haptic feedback.
-        crate::app::haptic("button-pressed");
+        // A wrong or refused PIN, as Android's haptic feedback.
+        crate::app::haptic(crate::haptic::FIRM);
     }
     /// Wires the digit keys: `changed` after every change.
     fn keypad(self: &Rc<Self>, changed: impl Fn() + 'static) {
@@ -175,6 +195,7 @@ impl Pad {
                         p.pop();
                     } else if p.len() < lock::PIN_MAX {
                         p.push_str(&k);
+                        crate::app::haptic(crate::haptic::TOUCH);
                     }
                 }
                 changed();
@@ -352,6 +373,11 @@ pub fn lock_screen(win: &Window) {
     let normal: Rc<dyn Fn() -> String> = Rc::new(|| {
         if lock::biometric_enabled() && lock::pin_required() { t("Enter your PIN. It's needed after a restart and every 72 hours.").into() } else { t("Enter your PIN").into() }
     });
+    // (Not of the one for a key that is gone: no PIN helps then.)
+    p.keep_room(&[&lockout_text(99_999_000), &refused(lock::PinResult::NoKeyring)]);
+    if lock::biometric_enabled() {
+        p.keep_room(&[t("Couldn't unlock with your fingerprint. Use your PIN."), t("Enter your PIN. It's needed after a restart and every 72 hours.")]);
+    }
     p.set_message(&normal(), false);
     p.show_dots(lock::pin_length());
     let checking = Rc::new(Cell::new(false));
@@ -389,7 +415,7 @@ pub fn lock_screen(win: &Window) {
             if n > 0 {
                 p2.set_message(&normal(), false);
             }
-            p2.confirm.set_visible(n >= lock::PIN_MIN && n != lock::pin_length());
+            p2.show_confirm(n >= lock::PIN_MIN && n != lock::pin_length());
             if n == lock::pin_length() {
                 submit();
             }
@@ -513,6 +539,10 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
             _ => t("Enter the same PIN again").into(),
         })
     };
+    p.keep_room(&[intro.as_str(), t("Too easy to guess. Try a less obvious PIN."), t("The PINs didn't match. Start again."), t("Couldn't save the PIN. Try again.")]);
+    if step.get() == 0 {
+        p.keep_room(&[&lockout_text(99_999_000), &refused(lock::PinResult::NoKeyring), t("This phone's keyring didn't answer, so the lock is still on. Try again.")]);
+    }
     p.set_message(&message(), false);
     p.show_dots(0);
     let page = adw::NavigationPage::builder().title(title).child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
@@ -523,7 +553,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
             p.set_message(text, true);
             p.pin.borrow_mut().clear();
             p.show_dots(0);
-            p.confirm.set_visible(false);
+            p.show_confirm(false);
             p.shake();
         })
     };
@@ -551,7 +581,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         }
                         p.pin.borrow_mut().clear();
                         p.show_dots(0);
-                        p.confirm.set_visible(false);
+                        p.show_confirm(false);
                         if req == Request::Disable {
                             if !rt::run(async { tokio::task::spawn_blocking(lock::disable).await.unwrap_or(false) }).await {
                                 wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
@@ -573,7 +603,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                     first.replace(pin);
                     p.pin.borrow_mut().clear();
                     p.show_dots(0);
-                    p.confirm.set_visible(false);
+                    p.show_confirm(false);
                     step.set(2);
                     p.set_message(&message(), false);
                 }
@@ -611,7 +641,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
             if n > 0 {
                 p2.set_message(&msg(), false);
             }
-            p2.confirm.set_visible(n >= lock::PIN_MIN);
+            p2.show_confirm(n >= lock::PIN_MIN);
             p2.confirm.set_label(if step.get() == 2 || (step.get() == 0 && req == Request::Disable) { t("Done") } else { t("Next") });
         });
     }

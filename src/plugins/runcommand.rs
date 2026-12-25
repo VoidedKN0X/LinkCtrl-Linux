@@ -33,7 +33,7 @@ pub fn remote_list(win: &Window, id: &str, p: &Packet) {
 
 pub fn run_remote(win: &Window, id: &str, c: &RemoteCommand) {
     if win.send(id, Packet::new("kdeconnect.runcommand.request", json!({"key": c.key}))) {
-        crate::app::haptic("button-pressed");
+        crate::app::haptic(crate::haptic::TOUCH);
         win.toast(&f("Running “{name}”", &[("name", &c.name)]));
     }
 }

@@ -81,7 +81,7 @@ pub fn segment(options: &[(&str, String)], selected: &str, on_pick: impl Fn(&str
         let (k, on_pick) = (key.to_string(), on_pick.clone());
         tb.connect_toggled(move |tb| {
             if tb.is_active() {
-                crate::app::haptic("button-pressed");
+                crate::app::haptic(crate::haptic::TOUCH);
                 on_pick(&k);
             }
         });
@@ -187,7 +187,7 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
         r.add_prefix(&tile(i));
     }
     r.connect_active_notify(move |r| {
-        crate::app::haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+        crate::app::haptic(if r.is_active() { crate::haptic::ON } else { crate::haptic::OFF });
         // A tap on a switch doesn't move the focus: a page opened from here would come back scrolled to where it was.
         if r.is_mapped() {
             r.grab_focus();

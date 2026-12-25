@@ -149,7 +149,7 @@ fn current(win: &Window, id: &str) -> Option<String> {
 pub fn action(win: &Window, id: &str, action: &str) {
     if let Some(pl) = current(win, id) {
         win.send(id, Packet::new("kdeconnect.mpris.request", json!({"player": pl, "action": action})));
-        crate::app::haptic("button-pressed");
+        crate::app::haptic(crate::haptic::TOUCH);
     }
 }
 

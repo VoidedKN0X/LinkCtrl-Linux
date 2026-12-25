@@ -4,6 +4,14 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-25)
+
+"find my phone" didn't ring: the phone's service for ringtones and vibration refused the request. Now it's asked the right way, and "Found it" ends it.
+**Fixed:** the PIN keys no longer move when the text above them changes or goes.
+**New:** a short vibration for PIN keys, switches and another tab, and a firmer one for a wrong PIN. It follows the phone's own feedback setting and makes no sound.
+Settings that can't be read are kept aside, and while the phone's keyring is silent the app lock waits for it instead of guessing.
+Seen on a Fairphone 6: an update from 1.0.16 with a PIN, damaged settings, damaged lock files with a silent keyring, and the ringing with a stand-in for the ringing service. A real second device asking, and turning the lock off with a silent keyring, weren't tried with this version; nor was the real ringtone.
+
 ## v1.0.16 (2026-12-25)
 
 Damaged settings, paired devices and lock files no longer count as empty: they are kept under another name, you are told once, and the app lock stays on. When this phone's identity can't be read, LinkCtrl says so and never replaces it by itself; it only makes a new one when you ask for it. Text you were typing stays when you unlock LinkCtrl. When unpairing a device can't be saved, LinkCtrl says so and the device stays paired; that part, and telling the other device, were only checked with automatic tests.

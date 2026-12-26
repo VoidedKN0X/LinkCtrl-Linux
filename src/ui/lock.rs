@@ -554,7 +554,11 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     }
     p.set_message(&message(), false);
     p.show_dots(0);
-    let page = adw::NavigationPage::builder().title(title).child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
+    // A back button without a title (the pad shows it): Phosh has no back gesture of its own to leave this page.
+    let tv = adw::ToolbarView::new();
+    tv.add_top_bar(&crate::ui::widgets::back_bar("", None, &[]).0);
+    tv.set_content(Some(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()));
+    let page = adw::NavigationPage::builder().title(title).child(&tv).build();
     let done = Rc::new(done);
     let wrong: Rc<dyn Fn(&str)> = {
         let p = p.clone();

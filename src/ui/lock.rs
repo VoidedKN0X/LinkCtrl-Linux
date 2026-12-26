@@ -522,6 +522,36 @@ pub enum Request {
     Fingerprint,
 }
 
+/// Whether this page is the one that shows (and wasn't left with the back button).
+fn in_front(page: &adw::NavigationPage) -> bool {
+    page.ancestor(adw::NavigationView::static_type()).and_downcast::<adw::NavigationView>().is_some_and(|v| v.visible_page().as_ref() == Some(page))
+}
+
+/// The page can't be left while this lives: what was confirmed is being done.
+struct Stay(adw::NavigationPage, Option<adw::NavigationView>);
+
+impl Stay {
+    fn new(page: &adw::NavigationPage) -> Self {
+        let s = Self(page.clone(), page.ancestor(adw::NavigationView::static_type()).and_downcast());
+        s.can_leave(false);
+        s
+    }
+
+    // (can-pop is for keys and swipes only: a back button uses the action.)
+    fn can_leave(&self, yes: bool) {
+        self.0.set_can_pop(yes);
+        if let Some(v) = &self.1 {
+            v.action_set_enabled("navigation.pop", yes);
+        }
+    }
+}
+
+impl Drop for Stay {
+    fn drop(&mut self) {
+        self.can_leave(true);
+    }
+}
+
 /// A PIN screen on top of the app: choose a PIN (twice), change it (current, then new twice) or
 /// confirm it (to turn the lock off, or before turning the fingerprint on). `done` runs after success.
 pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
@@ -559,6 +589,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     tv.add_top_bar(&crate::ui::widgets::back_bar("", None, &[]).0);
     tv.set_content(Some(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()));
     let page = adw::NavigationPage::builder().title(title).child(&tv).build();
+    let weak = page.downgrade();
     let done = Rc::new(done);
     let wrong: Rc<dyn Fn(&str)> = {
         let p = p.clone();
@@ -572,6 +603,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     };
     let next: Rc<dyn Fn()> = {
         let (p, step, first, busy, win, done, wrong, message) = (p.clone(), step.clone(), first.clone(), busy.clone(), win.clone(), done.clone(), wrong.clone(), message.clone());
+        let page = weak;
         Rc::new(move || {
             if busy.get() || lock::lockout_remaining() > 0 {
                 return;
@@ -584,11 +616,14 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                 0 => {
                     busy.set(true);
                     let (p, step, busy, win, done, wrong, message) = (p.clone(), step.clone(), busy.clone(), win.clone(), done.clone(), wrong.clone(), message.clone());
+                    let page = page.clone();
                     rt::spawn_local(async move {
                         let e = pin.clone();
                         let at = lock::locks();
                         let r = rt::run(async move { tokio::task::spawn_blocking(move || lock::unlock_with_pin(&e)).await.unwrap_or(lock::PinResult::Wrong) }).await;
                         busy.set(false);
+                        // Left while the PIN was checked: nothing is turned on or off any more.
+                        let Some(page) = page.upgrade().filter(in_front) else { return };
                         if r != lock::PinResult::Ok {
                             wrong(&refused(r));
                             return;
@@ -597,7 +632,11 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         p.show_dots(0);
                         p.show_confirm(false);
                         if req == Request::Disable {
-                            if !rt::run(async { tokio::task::spawn_blocking(lock::disable).await.unwrap_or(false) }).await {
+                            let _stay = Stay::new(&page);
+                            busy.set(true);
+                            let off = rt::run(async { tokio::task::spawn_blocking(lock::disable).await.unwrap_or(false) }).await;
+                            busy.set(false);
+                            if !off {
                                 wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
                                 return;
                             }
@@ -635,12 +674,14 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                     }
                     busy.set(true);
                     let (busy, win, done, wrong) = (busy.clone(), win.clone(), done.clone(), wrong.clone());
+                    let stay = page.upgrade().map(|p| Stay::new(&p));
                     rt::spawn_local(async move {
                         let ok = rt::run(async move {
                             tokio::task::spawn_blocking(move || if req == Request::Enable { lock::set_up(&pin) } else { lock::change_pin(&pin) }).await.unwrap_or(false)
                         })
                         .await;
                         busy.set(false);
+                        drop(stay);
                         if !ok {
                             wrong(t("Couldn't save the PIN. Try again."));
                             return;

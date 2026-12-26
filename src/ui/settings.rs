@@ -9,7 +9,6 @@ use gtk::gio;
 use crate::data::{backup, integration, lock, prefs};
 use crate::i18n::{f, t};
 use crate::plugins;
-use crate::rt;
 use crate::ui::lock as lock_ui;
 use crate::ui::widgets::{self, choice_row, entry_row, group, nav_row, row, switch_row};
 use crate::ui::window::{Changed, Window};
@@ -172,7 +171,7 @@ fn plugins_group(win: &Window, p: &prefs::Prefs) -> Vec<adw::PreferencesGroup> {
     phone.add(&switch_row(t("Let computers browse files"), Some(t("Paired computers can open this phone's files (KDE Connect's \"Browse this device\"). Their key is let into the phone's SSH server, for SFTP only")), Some("folder-remote-symbolic"), p.sftp, move |on| {
         prefs::update(|p| p.sftp = on);
         if !on {
-            plugins::sftp::revoke(None);
+            plugins::sftp::revoke(&w, None);
         } else if !plugins::sftp::server_ready() {
             w.toast(t("The phone's SSH server isn't set up for SFTP"));
         }
@@ -353,26 +352,9 @@ fn privacy_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
             lock::disable_biometric();
             return;
         }
-        let w = w.clone();
-        rt::spawn_local(async move {
-            if !lock_ui::fingerprint_available().await {
-                w.toast(t("Set up a fingerprint on this phone first"));
-                return w.changed(Changed::Prefs);
-            }
-            // (Left without the PIN: the row is right again when this page shows, below.)
-            let w2 = w.clone();
-            lock_ui::pin_request(&w, lock_ui::Request::Fingerprint, move || {
-                let (w, at) = (w2.clone(), lock::locks());
-                w.toast(t("Touch the fingerprint sensor"));
-                rt::spawn_local(async move {
-                    let ok = lock_ui::verify_fingerprint_since(at).await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default());
-                    if !ok && lock::locks() == at {
-                        w.toast(t("Couldn't set up fingerprint unlock"));
-                    }
-                    w.changed(Changed::Prefs);
-                });
-            });
-        });
+        // (Left without the PIN: the row is right again when this page shows, below.)
+        let w2 = w.clone();
+        lock_ui::turn_on_finger(&w, move |_| w2.changed(Changed::Prefs));
     });
     bio.connect_map(|r| r.set_active(lock::biometric_enabled()));
     let weak = bio.downgrade();
@@ -486,7 +468,7 @@ fn backup_group(win: &Window) -> adw::PreferencesGroup {
         let text = backup::write(&prefs::load(), &now_iso());
         d.save(Some(w.widget()), gio::Cancellable::NONE, move |r| {
             let Ok(file) = r else { return };
-            let ok = file.path().is_some_and(|p| std::fs::write(p, &text).is_ok());
+            let ok = file.path().is_some_and(|p| crate::data::save_as::write(&p, text.as_bytes()).is_ok());
             w2.toast(if ok { t("Settings saved") } else { t("Couldn't save the file") });
         });
     }));

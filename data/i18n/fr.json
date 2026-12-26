@@ -392,5 +392,8 @@
 "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "Verrouillage de l'appli : ses données étaient abîmées, le verrouillage est donc désactivé. Choisissez de nouveau un code PIN.",
 "Still paired: this couldn't be saved. Is this phone's storage full?": "Toujours associé : impossible d'enregistrer. Le stockage de ce téléphone est-il plein ?",
 "A device ended the pairing, but this couldn't be saved. Is this phone's storage full?": "Un appareil a mis fin à l'association, mais impossible de l'enregistrer. Le stockage de ce téléphone est-il plein ?",
-"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?"
+"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"Touch the fingerprint sensor": "Touchez le capteur d'empreintes",
+"A computer may still open this phone's files: its key couldn't be taken out of ~/.ssh/authorized_keys. Remove the line with \"linkctrl:\" in it.": "Un ordinateur peut peut-être encore ouvrir les fichiers de ce téléphone : sa clé n'a pas pu être retirée de ~/.ssh/authorized_keys. Supprimez-y la ligne qui contient \"linkctrl:\".",
+"The computer can't browse this phone: the list of computers let in (~/.ssh/authorized_keys) couldn't be read or saved. Nothing in it was changed.": "L'ordinateur ne peut pas parcourir ce téléphone : la liste des ordinateurs autorisés (~/.ssh/authorized_keys) n'a pas pu être lue ou enregistrée. Rien n'y a été modifié."
 }

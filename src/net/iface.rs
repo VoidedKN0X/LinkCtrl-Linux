@@ -11,7 +11,7 @@ pub struct Iface {
 }
 
 impl Iface {
-    /// The interface's broadcast address (192.168.1.255 for 192.168.1.20/24).
+    /// The interface's broadcast address (192.168.0.255 for 192.168.0.20/24).
     pub fn broadcast(&self) -> Ipv4Addr {
         Ipv4Addr::from(u32::from(self.addr) | !u32::from(self.netmask))
     }

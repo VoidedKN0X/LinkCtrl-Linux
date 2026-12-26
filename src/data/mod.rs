@@ -1,6 +1,7 @@
 pub mod away;
 pub mod backup;
 pub mod devices;
+pub mod fprint;
 pub mod identity;
 pub mod integration;
 pub mod guard;
@@ -10,3 +11,4 @@ pub mod lockstate;
 pub(crate) use crate::intact;
 pub mod prefs;
 pub mod reset;
+pub mod save_as;

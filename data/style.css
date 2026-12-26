@@ -156,3 +156,5 @@ image.ring-icon { color: var(--accent-color); }
 button.key.mouse-button { min-height: 48px; font-size: 10.5pt; }
 /* Messages above the floating tab bar. */
 toastoverlay.above-bar > toast { margin-bottom: 76px; }
+/* A message of many lines keeps its words inside: as round as on one line, not a circle at its ends. */
+toastoverlay > toast { border-radius: 26px; }

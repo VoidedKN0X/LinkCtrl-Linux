@@ -4,6 +4,18 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-26)
+
+While LinkCtrl is locked, the page for sending files no longer shows over the lock. A file handed over by another app now waits until you unlock; before, the names of your computers could be seen there and the file could be sent without the PIN.
+
+A pairing request from a notification opens the page with the key first, after the unlock. Answers and buttons on a computer's notification only work for a notification and a button that LinkCtrl has shown.
+
+A setting that can't be saved is said, once, and not over the lock.
+
+Turning on "Unlock with fingerprint" asks for your PIN first now, so that nobody else can add a finger as a way in. Read in the code and tried with a stand-in reader; a real finger was not tried.
+
+The page that asks for your PIN in Settings has a back button now. Leaving it while the PIN is being checked turns nothing on or off afterwards, and a wrong PIN still counts. (In 1.0.17 the lock could still go off then, found by reading.)
+
 ## v1.0.17 (2026-12-25)
 
 "find my phone" didn't ring: the phone's service for ringtones and vibration refused the request. Now it's asked the right way, and "Found it" ends it.

@@ -86,6 +86,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.18" date="2026-12-26">
+      <description>
+        <p>While LinkCtrl is locked, the page for sending files no longer shows over the lock. A file handed over by another app now waits until you unlock; before, the names of your computers could be seen there and the file could be sent without the PIN.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LinkCtrl-Linux/releases/tag/v1.0.18</url>
+    </release>
     <release version="1.0.17" date="2026-12-25">
       <description>
         <p>"find my phone" didn't ring: the phone's service for ringtones and vibration refused the request. Now it's asked the right way, and "Found it" ends it.</p>

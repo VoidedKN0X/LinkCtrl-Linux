@@ -79,6 +79,10 @@ LinkCtrl is not made by or affiliated with KDE.
 - App lock with a PIN (PBKDF2) and fingerprint (fprintd); theme System/Light/Dark/Black, "Colour from
   wallpaper" (on by default), Reduce transparency; settings backup and restore (JSON).
 - English, Dutch, French and German.
+- **Short vibrations** when you switch tabs, flip a switch, press a remote button or type your PIN;
+  a firmer one when you hold the touchpad to drag, change slides and enter a wrong PIN. They follow
+  the phone's own feedback setting (feedbackd): on silent nothing vibrates. The app has no switch of
+  its own for them.
 - `.desktop` actions: Send files, Touchpad, Presenter, Media remote (`linkctrl --page NAME`).
 
 ## Install

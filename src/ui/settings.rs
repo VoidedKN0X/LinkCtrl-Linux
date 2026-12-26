@@ -357,12 +357,31 @@ fn privacy_group(win: &Window, p: &prefs::Prefs) -> adw::PreferencesGroup {
         rt::spawn_local(async move {
             if !lock_ui::fingerprint_available().await {
                 w.toast(t("Set up a fingerprint on this phone first"));
-            } else if !(lock_ui::verify_fingerprint().await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default())) {
-                w.toast(t("Couldn't set up fingerprint unlock"));
+                return w.changed(Changed::Prefs);
             }
+            // (Left without the PIN: the row is right again when this page shows, below.)
+            let w2 = w.clone();
+            lock_ui::pin_request(&w, lock_ui::Request::Fingerprint, move || {
+                let (w, at) = (w2.clone(), lock::locks());
+                w.toast(t("Touch the fingerprint sensor"));
+                rt::spawn_local(async move {
+                    let ok = lock_ui::verify_fingerprint_since(at).await && lock::enable_biometric(&lock_ui::fingers().await.unwrap_or_default());
+                    if !ok && lock::locks() == at {
+                        w.toast(t("Couldn't set up fingerprint unlock"));
+                    }
+                    w.changed(Changed::Prefs);
+                });
+            });
         });
     });
     bio.connect_map(|r| r.set_active(lock::biometric_enabled()));
+    let weak = bio.downgrade();
+    win.subscribe(&bio, move |c| {
+        if let (Changed::Prefs, Some(r)) = (c, weak.upgrade()) {
+            r.set_active(lock::biometric_enabled());
+        }
+        weak.upgrade().is_some()
+    });
     sw.bind_property("active", &bio, "visible").sync_create().build();
     g.add(&bio);
     let again = choice_row(

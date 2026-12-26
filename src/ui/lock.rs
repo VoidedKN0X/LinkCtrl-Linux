@@ -518,10 +518,12 @@ pub enum Request {
     Enable,
     Change,
     Disable,
+    /// Before a finger can open the app: only who knows the PIN decides that.
+    Fingerprint,
 }
 
 /// A PIN screen on top of the app: choose a PIN (twice), change it (current, then new twice) or
-/// confirm it to turn the lock off. `done` runs after success.
+/// confirm it (to turn the lock off, or before turning the fingerprint on). `done` runs after success.
 pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     if (req == Request::Enable) == lock::enabled() {
         return;
@@ -530,6 +532,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
         Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN)])),
         Request::Change => (t("Change app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN)])),
         Request::Disable => (t("Turn off app lock"), t("Enter your app PIN to turn the lock off.").to_string()),
+        Request::Fingerprint => (t("Unlock with fingerprint"), String::new()),
     };
     let p = pad(title);
     // 0 = current PIN, 1 = new PIN, 2 = repeat new PIN
@@ -579,6 +582,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                     let (p, step, busy, win, done, wrong, message) = (p.clone(), step.clone(), busy.clone(), win.clone(), done.clone(), wrong.clone(), message.clone());
                     rt::spawn_local(async move {
                         let e = pin.clone();
+                        let at = lock::locks();
                         let r = rt::run(async move { tokio::task::spawn_blocking(move || lock::unlock_with_pin(&e)).await.unwrap_or(lock::PinResult::Wrong) }).await;
                         busy.set(false);
                         if r != lock::PinResult::Ok {
@@ -595,6 +599,11 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                             }
                             win.pop();
                             done();
+                        } else if req == Request::Fingerprint {
+                            win.pop();
+                            if lock::locks() == at {
+                                done();
+                            }
                         } else {
                             step.set(1);
                             p.set_message(&message(), false);
@@ -648,7 +657,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                 p2.set_message(&msg(), false);
             }
             p2.show_confirm(n >= lock::PIN_MIN);
-            p2.confirm.set_label(if step.get() == 2 || (step.get() == 0 && req == Request::Disable) { t("Done") } else { t("Next") });
+            p2.confirm.set_label(if step.get() == 2 || (step.get() == 0 && req != Request::Change) { t("Done") } else { t("Next") });
         });
     }
     {
@@ -691,6 +700,22 @@ pub async fn fingerprint_available() -> bool {
 
 /// One fingerprint check through fprintd (net.reactivated.Fprint): true on a match.
 pub async fn verify_fingerprint() -> bool {
+    verify_until(std::future::pending()).await
+}
+
+/// The same for a request made when the app had been locked `at` times: it ends when the lock comes on, and the reader is
+/// free again.
+pub async fn verify_fingerprint_since(at: u32) -> bool {
+    verify_until(async move {
+        while lock::locks() == at {
+            glib::timeout_future(std::time::Duration::from_millis(200)).await;
+        }
+    })
+    .await
+        && lock::locks() == at
+}
+
+async fn verify_until(left: impl std::future::Future<Output = ()>) -> bool {
     let Some((conn, path)) = device().await else { return false };
     let iface = "net.reactivated.Fprint.Device";
     let user = glib::user_name().to_string_lossy().to_string();
@@ -708,7 +733,7 @@ pub async fn verify_fingerprint() -> bool {
     });
     let started = fprint_call(&conn, &path, iface, "VerifyStart", Some(&("any",).to_variant())).await.is_ok();
     let ok = if started {
-        match futures_util::future::select(Box::pin(rx.recv()), Box::pin(glib::timeout_future_seconds(30))).await {
+        match futures_util::future::select(Box::pin(rx.recv()), Box::pin(futures_util::future::select(Box::pin(glib::timeout_future_seconds(30)), Box::pin(left)))).await {
             futures_util::future::Either::Left((Ok(v), _)) => v,
             _ => false,
         }

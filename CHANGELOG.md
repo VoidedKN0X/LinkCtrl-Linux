@@ -4,6 +4,14 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.20 (2026-12-26)
+
+Changing the PIN: when LinkCtrl locked between your current and your new PIN and was opened with a fingerprint, it went on without asking for the current one, so a new PIN could be set without it. It starts at the current PIN again now.
+
+A screen reader now says the name of the delete key on the PIN page.
+
+Checked on a PC with the phone's system: locked at the new PIN, opened with a stand-in fingerprint reader; the current PIN is asked, a new one is refused, the old one still opens LinkCtrl. Checked on a Fairphone 6 with a test build that stays off the network: the update keeps the PIN; a wrong PIN is refused. Not tried: a real finger.
+
 ## v1.0.19 (2026-12-26)
 
 "Browse this device": the phone's list of computers that may log in (~/.ssh/authorized_keys) stays whole now. When that file held a character LinkCtrl couldn't read, it was taken for empty and written anew, and other keys in it were lost. Now every other line stays exactly as it is, and a file that can't be read or saved is left alone. The phone and the computer say so then, and also when LinkCtrl's own line couldn't be taken out again.

@@ -86,6 +86,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.20" date="2026-12-26">
+      <description>
+        <p>Changing the PIN: when LinkCtrl locked between your current and your new PIN and was opened with a fingerprint, it went on without asking for the current one, so a new PIN could be set without it. It starts at the current PIN again now.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LinkCtrl-Linux/releases/tag/v1.0.20</url>
+    </release>
     <release version="1.0.19" date="2026-12-26">
       <description>
         <p>"Browse this device": the phone's list of computers that may log in (~/.ssh/authorized_keys) stays whole now. When that file held a character LinkCtrl couldn't read, it was taken for empty and written anew, and other keys in it were lost. Now every other line stays exactly as it is, and a file that can't be read or saved is left alone. The phone and the computer say so then, and also when LinkCtrl's own line couldn't be taken out again.</p>

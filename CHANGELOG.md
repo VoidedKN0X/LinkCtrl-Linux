@@ -4,6 +4,20 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-26)
+
+"Browse this device": the phone's list of computers that may log in (~/.ssh/authorized_keys) stays whole now. When that file held a character LinkCtrl couldn't read, it was taken for empty and written anew, and other keys in it were lost. Now every other line stays exactly as it is, and a file that can't be read or saved is left alone. The phone and the computer say so then, and also when LinkCtrl's own line couldn't be taken out again.
+
+Turning on "Unlock with fingerprint" asks for your PIN first now, so that nobody else can add a finger as a way in. When a fingerprint is added to or removed from your phone, fingerprint unlock turns off, and the lock page says so.
+
+The fingerprint reader is given back when you leave LinkCtrl, and the question comes back by itself when you return. A reader that another app is using is tried once more, without a red message.
+
+The page that asks for your PIN in Settings has a back button now. Leaving it while the PIN is being checked turns nothing on or off afterwards, and when the lock comes on during that check, it stays on.
+
+A setting or a settings file that can't be saved is said now. In large text, messages and the buttons in questions show their whole text.
+
+Tried on a Fairphone 6 with a made-up computer and a stand-in fingerprint reader: pairing, sending a file, a notification with its button, a computer's key let in for browsing and taken out again, the lock. Unreadable key files and the lock coming on in the middle of a PIN check were tried on a PC with the phone's system. Not tried: a real finger, and a real computer with KDE Connect.
+
 ## v1.0.18 (2026-12-26)
 
 While LinkCtrl is locked, the page for sending files no longer shows over the lock. A file handed over by another app now waits until you unlock; before, the names of your computers could be seen there and the file could be sent without the PIN.

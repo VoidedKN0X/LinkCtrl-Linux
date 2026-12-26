@@ -188,9 +188,7 @@ pub fn load() -> Prefs {
 }
 
 fn save_file(p: &Prefs) {
-    if let Ok(j) = serde_json::to_vec_pretty(p) {
-        let _ = intact::write(&path(), &j);
-    }
+    crate::saved::json(p, |b| intact::write(&path(), b));
 }
 
 /// Saves, updates the running engine, autostart and the "Share to LinkCtrl" entry.

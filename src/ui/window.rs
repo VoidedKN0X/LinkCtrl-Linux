@@ -466,9 +466,9 @@ impl Window {
             let n = gio::Notification::new(&f("{name} wants to pair", &[("name", &name)]));
             n.set_body(Some(&f("Check that both screens show {key}", &[("key", &key)])));
             n.set_priority(gio::NotificationPriority::High);
-            n.set_default_action_and_target_value("app.show-device", Some(&id.to_variant()));
+            n.set_default_action_and_target_value("app.show-pair", Some(&id.to_variant()));
             n.add_button_with_target_value(t("Reject"), "app.pair-reject", Some(&id.to_variant()));
-            n.add_button_with_target_value(t("Accept"), "app.pair-accept", Some(&id.to_variant()));
+            n.add_button_with_target_value(t("Open"), "app.show-pair", Some(&id.to_variant()));
             self.notify(Some(&format!("pair-{id}")), &n);
         }
     }

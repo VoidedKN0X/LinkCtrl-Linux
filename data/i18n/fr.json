@@ -391,5 +391,6 @@
 "Paired devices: one may be missing (pair it again), and some may do less than before. Look on each device's page.": "Appareils associés : il peut en manquer un (associez-le de nouveau), et certains peuvent faire moins qu'avant. Regardez la page de chaque appareil.",
 "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "Verrouillage de l'appli : ses données étaient abîmées, le verrouillage est donc désactivé. Choisissez de nouveau un code PIN.",
 "Still paired: this couldn't be saved. Is this phone's storage full?": "Toujours associé : impossible d'enregistrer. Le stockage de ce téléphone est-il plein ?",
-"A device ended the pairing, but this couldn't be saved. Is this phone's storage full?": "Un appareil a mis fin à l'association, mais impossible de l'enregistrer. Le stockage de ce téléphone est-il plein ?"
+"A device ended the pairing, but this couldn't be saved. Is this phone's storage full?": "Un appareil a mis fin à l'association, mais impossible de l'enregistrer. Le stockage de ce téléphone est-il plein ?",
+"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?"
 }

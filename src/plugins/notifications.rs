@@ -41,8 +41,44 @@ enum Seen {
 thread_local! {
     static ACTIVE: RefCell<HashMap<u32, Local>> = RefCell::new(HashMap::new());
     static PENDING: RefCell<HashMap<(String, u32), Local>> = RefCell::new(HashMap::new());
-    /// Notifications paired devices showed on the phone: (device, their ID) → our notification ID.
-    static SHOWN: RefCell<HashMap<(String, String), String>> = RefCell::new(HashMap::new());
+    /// Notifications paired devices showed on the phone, by (device, their ID).
+    static SHOWN: RefCell<HashMap<(String, String), Shown>> = RefCell::new(HashMap::new());
+}
+
+/// What a device's notification offers here. Its buttons come back over the bus, where any program can press them:
+/// only what is shown now goes to the device, and once.
+struct Shown {
+    /// Our notification ID.
+    nid: String,
+    title: String,
+    actions: Vec<String>,
+    reply: Option<String>,
+}
+
+impl Shown {
+    fn take_action(&mut self, action: &str) -> bool {
+        let known = self.actions.iter().any(|a| a == action);
+        if known {
+            self.actions.clear();
+        }
+        known
+    }
+}
+
+/// The reply field [rid] of a notification of [dev]: its title, and with [take] it's used up.
+fn reply_field(dev: &str, rid: &str, take: bool) -> Option<String> {
+    SHOWN.with(|s| {
+        let mut s = s.borrow_mut();
+        let (_, n) = s.iter_mut().find(|((d, _), n)| d == dev && n.reply.as_deref() == Some(rid))?;
+        if take {
+            n.reply = None;
+        }
+        Some(n.title.clone())
+    })
+}
+
+fn paired(win: &Window, dev: &str) -> bool {
+    win.device(dev).is_some_and(|d| d.paired)
 }
 
 fn now_ms() -> i64 {
@@ -288,25 +324,33 @@ pub fn from_device(win: &Window, dev: &str, p: Packet, payload: Option<Payload>)
         n.set_priority(gio::NotificationPriority::Low);
     }
     n.set_default_action_and_target_value("app.show-device", Some(&dev.to_variant()));
-    for a in p.strings("actions").into_iter().take(3) {
-        n.add_button_with_target_value(&a, "app.notif-action", Some(&(dev.to_string(), their.clone(), a.clone()).to_variant()));
+    let actions: Vec<String> = p.strings("actions").into_iter().take(3).collect();
+    for a in &actions {
+        n.add_button_with_target_value(a, "app.notif-action", Some(&(dev.to_string(), their.clone(), a.clone()).to_variant()));
     }
-    if let Some(reply) = p.str("requestReplyId").filter(|s| !s.is_empty()) {
-        n.add_button_with_target_value(t("Reply"), "app.notif-reply", Some(&(dev.to_string(), reply.to_string(), title.clone()).to_variant()));
+    let reply = p.str("requestReplyId").filter(|s| !s.is_empty()).map(String::from);
+    if let Some(reply) = &reply {
+        n.add_button_with_target_value(t("Reply"), "app.notif-reply", Some(&(dev.to_string(), reply.clone(), title.clone()).to_variant()));
     }
     win.notify(Some(&nid), &n);
-    SHOWN.with(|s| s.borrow_mut().insert((dev.to_string(), their), nid));
+    SHOWN.with(|s| s.borrow_mut().insert((dev.to_string(), their), Shown { nid, title, actions, reply }));
 }
 
 /// An action button on a paired device's notification.
 pub fn action(win: &Window, dev: &str, key: &str, action: &str) {
+    let known = SHOWN.with(|s| s.borrow_mut().get_mut(&(dev.to_string(), key.to_string())).is_some_and(|n| n.take_action(action)));
+    if !known || !paired(win, dev) {
+        return;
+    }
     win.send(dev, Packet::new("kdeconnect.notification.action", json!({"key": key, "action": action})));
 }
 
-/// Answers a paired device's notification (a chat message) with text.
-pub fn reply(win: &Window, dev: &str, reply_id: &str, title: &str) {
+/// Answers a paired device's notification (a chat message) with text: "device:reply ID".
+pub fn reply(win: &Window, target: &str) {
+    let Some((dev, reply_id)) = target.split_once(':') else { return };
+    let Some(title) = reply_field(dev, reply_id, false).filter(|_| paired(win, dev)) else { return };
     let entry = gtk::Entry::builder().activates_default(true).placeholder_text(t("Reply")).build();
-    let d = adw::AlertDialog::new(Some(title), None);
+    let d = adw::AlertDialog::new(Some(&title), None);
     d.set_extra_child(Some(&entry));
     d.add_responses(&[("cancel", t("Cancel")), ("send", t("Send"))]);
     d.set_response_appearance("send", adw::ResponseAppearance::Suggested);
@@ -314,7 +358,7 @@ pub fn reply(win: &Window, dev: &str, reply_id: &str, title: &str) {
     let (w, dev, rid) = (win.clone(), dev.to_string(), reply_id.to_string());
     d.connect_response(None, move |_, r| {
         let text = entry.text().to_string();
-        if r == "send" && !text.trim().is_empty() {
+        if r == "send" && !text.trim().is_empty() && paired(&w, &dev) && reply_field(&dev, &rid, true).is_some() {
             w.send(&dev, Packet::new("kdeconnect.notification.reply", json!({"requestReplyId": rid, "message": text})));
         }
     });
@@ -327,7 +371,7 @@ pub fn device_gone(win: &Window, dev: &str) {
     let ids: Vec<String> = SHOWN.with(|s| {
         let mut s = s.borrow_mut();
         let keys: Vec<_> = s.keys().filter(|(d, _)| d == dev).cloned().collect();
-        keys.into_iter().filter_map(|k| s.remove(&k)).collect()
+        keys.into_iter().filter_map(|k| s.remove(&k)).map(|n| n.nid).collect()
     });
     for id in ids {
         win.app().withdraw_notification(&id);
@@ -337,4 +381,21 @@ pub fn device_gone(win: &Window, dev: &str) {
 /// The apps seen sending notifications, for the allow-list screen.
 pub fn known_apps() -> Vec<(String, bool)> {
     crate::data::prefs::load().notif_apps.into_iter().collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_what_is_shown_goes_back_and_once() {
+        let n = |a: &[&str], r: Option<&str>| Shown { nid: "x".into(), title: "Ann".into(), actions: a.iter().map(|a| a.to_string()).collect(), reply: r.map(String::from) };
+        let mut a = n(&["Mark as read", "Mute"], None);
+        assert!(!a.take_action("Delete") && a.take_action("Mute") && !a.take_action("Mark as read") && !a.take_action("Mute"));
+        SHOWN.with(|s| s.borrow_mut().insert(("pc".into(), "1".into()), n(&[], Some("r1"))));
+        assert!(reply_field("other", "r1", true).is_none() && reply_field("pc", "r2", true).is_none());
+        // Opening the question uses nothing up, sending does.
+        assert_eq!(reply_field("pc", "r1", false).as_deref(), Some("Ann"));
+        assert!(reply_field("pc", "r1", true).is_some() && reply_field("pc", "r1", true).is_none());
+    }
 }

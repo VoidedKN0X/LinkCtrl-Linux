@@ -10,7 +10,23 @@ use crate::i18n::{p, t};
 use crate::ui::widgets;
 use crate::ui::window::Window;
 
+thread_local! {
+    static WAITING: std::cell::RefCell<Vec<PathBuf>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The files that were handed over while LinkCtrl was locked.
+pub fn waiting() -> Vec<PathBuf> {
+    WAITING.with(|w| w.take())
+}
+
 pub fn open(win: &Window, files: Vec<PathBuf>) {
+    // (Which can lock it, after a long absence.)
+    win.present();
+    if win.locked() {
+        WAITING.with(|w| w.replace(files));
+        crate::ui::lock::open_after_unlock("share");
+        return;
+    }
     let targets: Vec<_> = win.reachable().into_iter().filter(|d| d.can("kdeconnect.share.request")).collect();
     if targets.is_empty() {
         win.toast(t("No paired device is connected to send to"));
@@ -36,6 +52,5 @@ pub fn open(win: &Window, files: Vec<PathBuf>) {
     }
     d.set_extra_child(Some(&list));
     d.add_response("cancel", t("Cancel"));
-    win.present();
     d.present(Some(win.widget()));
 }

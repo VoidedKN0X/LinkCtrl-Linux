@@ -50,6 +50,7 @@ mod intact;
 mod net;
 mod plugins;
 mod rt;
+mod saved;
 mod theme;
 mod ui;
 
@@ -222,6 +223,15 @@ fn startup(app: &adw::Application) {
         ui::lock::lock_screen(&win);
     }
     ui::window::tell_unreadable(win.widget());
+    let me = win.clone();
+    saved::on_failure(move || {
+        let now = me.widget().is_visible() && !(data::lock::enabled() && !data::lock::is_open());
+        if now {
+            me.toast(i18n::t("This couldn't be saved. Is this phone's storage full?"));
+        }
+        now
+    });
+    saved::later();
     if p.background {
         ui::settings::set_hold(app, true);
     }
@@ -232,7 +242,8 @@ fn startup(app: &adw::Application) {
     app.add_action(&quit);
     let st = Some(glib::VariantTy::STRING);
     let s3t = glib::VariantTy::new("(sss)").ok();
-    action(app, "pair-accept", st, |w, v| w.accept_pair(&s(v)));
+    // (Only the question with the key: accepting is a tap there.)
+    action(app, "show-pair", st, |w, v| show(w, &format!("pair:{}", s(v))));
     action(app, "pair-reject", st, |w, v| w.reject_pair(&s(v)));
     action(app, "show-device", st, |w, v| show(w, &format!("device:{}", s(v))));
     action(app, "open-page", st, |w, v| open_page(w, &s(v)));
@@ -249,8 +260,8 @@ fn startup(app: &adw::Application) {
         plugins::notifications::action(w, &dev, &key, &act);
     });
     action(app, "notif-reply", s3t.as_deref(), |w, v| {
-        let (dev, rid, title) = s3(v);
-        plugins::notifications::reply(w, &dev, &rid, &title);
+        let (dev, rid, _) = s3(v);
+        show(w, &format!("reply:{dev}:{rid}"));
     });
     action(app, "found-it", None, |_, _| plugins::findmyphone::stop());
     action(app, "share", None, |w, _| ui::sharesheet::open(w, vec![]));
@@ -274,6 +285,11 @@ fn activate(app: &adw::Application) {
         return;
     }
     w.present();
+    // LINKCTRL_TEST_SAVE=5,7: saves the settings after so many seconds (a folder that can't be written says it).
+    #[cfg(feature = "testhooks")]
+    for secs in hook!("LINKCTRL_TEST_SAVE").unwrap_or_default().split(',').filter_map(|v| v.parse::<u32>().ok()) {
+        glib::timeout_add_seconds_local_once(secs, || data::prefs::save(&data::prefs::load()));
+    }
     // LINKCTRL_TEST_CLOSE=<s>: closes the window after <s> seconds, as the close button would.
     #[cfg(feature = "testhooks")]
     if let Some(secs) = hook!("LINKCTRL_TEST_CLOSE").ok().and_then(|v| v.parse::<u32>().ok()) {

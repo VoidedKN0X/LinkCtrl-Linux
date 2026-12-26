@@ -391,5 +391,6 @@
 "Paired devices: one may be missing (pair it again), and some may do less than before. Look on each device's page.": "Gekoppelde apparaten: er kan er een ontbreken (koppel het opnieuw), en sommige mogen misschien minder dan voorheen. Kijk op de pagina van elk apparaat.",
 "App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "App-vergrendeling: wat ervan was opgeslagen, was beschadigd, dus de vergrendeling staat nu uit. Stel opnieuw een pincode in.",
 "Still paired: this couldn't be saved. Is this phone's storage full?": "Nog gekoppeld: dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
-"A device ended the pairing, but this couldn't be saved. Is this phone's storage full?": "Een apparaat heeft de koppeling beëindigd, maar dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?"
+"A device ended the pairing, but this couldn't be saved. Is this phone's storage full?": "Een apparaat heeft de koppeling beëindigd, maar dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?"
 }

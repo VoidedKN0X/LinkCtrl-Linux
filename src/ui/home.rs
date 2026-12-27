@@ -63,6 +63,11 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
     bar
 }
 
+/// The tab that shows.
+pub fn tab_name() -> Option<gtk::glib::GString> {
+    STACK.with(|s| s.borrow().as_ref().and_then(|st| st.visible_child_name()))
+}
+
 pub fn select_tab(name: &str) {
     STACK.with(|s| {
         if let Some(st) = s.borrow().as_ref() {

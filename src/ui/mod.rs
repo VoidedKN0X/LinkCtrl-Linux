@@ -8,6 +8,7 @@ pub mod release;
 pub mod soak;
 #[cfg(feature = "testhooks")]
 pub mod frametest;
+pub mod fit;
 pub mod device;
 pub mod devices;
 pub mod home;

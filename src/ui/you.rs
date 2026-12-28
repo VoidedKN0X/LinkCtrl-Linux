@@ -29,7 +29,7 @@ pub fn open(win: &Window) {
     let hero = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).css_classes(["ctrl-card"]).margin_top(8).build();
     hero.append(&gtk::Label::builder().label(t("This phone")).xalign(0.0).css_classes(["ctrl-label"]).build());
     hero.append(&gtk::Label::builder().label(&c.name).xalign(0.0).wrap(true).css_classes(["ctrl-alias"]).build());
-    hero.append(&gtk::Label::builder().label(f("Device ID {id}", &[("id", &e.device_id())])).xalign(0.0).wrap(true).css_classes(["ctrl-meta"]).build());
+    hero.append(&gtk::Label::builder().label(f("Device ID {id}", &[("id", &e.device_id())])).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::Char).css_classes(["ctrl-meta"]).build());
     col.append(&hero);
 
     let known = devices::list();
@@ -38,6 +38,7 @@ pub fn open(win: &Window) {
     stats.append(&stat(&win.reachable().len().to_string(), t("connected now")));
     let received = win.i().transfers.borrow().values().filter(|t| t.incoming && t.state == crate::net::TransferState::Done).count();
     stats.append(&stat(&received.to_string(), t("files received since start")));
+    crate::ui::fit::row(&stats);
     col.append(&stats);
 
     let g = widgets::group(Some(t("Your phone")), Some(t("Everything stays between this phone and the devices you paired. Paired devices know this phone by its certificate.")));

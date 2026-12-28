@@ -193,7 +193,9 @@ fn update_media(win: &Window, m: &Media) {
 
 pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let (sw, col) = widgets::page_column();
-    col.append(&gtk::Label::builder().label(t("Remote")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).build());
+    let title = gtk::Label::builder().label(t("Remote")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).build();
+    crate::ui::fit::number(&title, 44);
+    col.append(&title);
     let chooser = gtk::Box::new(gtk::Orientation::Vertical, 0);
     chooser.set_margin_top(10);
     col.append(&chooser);

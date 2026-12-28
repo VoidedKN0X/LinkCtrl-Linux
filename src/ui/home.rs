@@ -91,6 +91,8 @@ fn tab(content: &impl IsA<gtk::Widget>, actions: &[&gtk::Widget]) -> adw::Toolba
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
+    // (As wide as the tab on screen: at large text a hidden tab made every page too wide.)
+    stack.set_hhomogeneous(false);
     let you = crate::ui::widgets::square("avatar-default-symbolic", t("You"));
     {
         let w = win.clone();

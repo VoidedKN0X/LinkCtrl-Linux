@@ -511,7 +511,9 @@ fn backup_group(win: &Window) -> adw::PreferencesGroup {
 
 pub fn view(win: &Window) -> gtk::ScrolledWindow {
     let (sw, col) = widgets::page_column();
-    col.append(&gtk::Label::builder().label(t("Settings")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).margin_bottom(4).build());
+    let title = gtk::Label::builder().label(t("Settings")).css_classes(["page-title"]).xalign(0.0).margin_start(4).margin_top(4).margin_bottom(4).build();
+    crate::ui::fit::number(&title, 44);
+    col.append(&title);
     let w = win.clone();
     let p = prefs::load();
     let mut groups = vec![this_phone_group(&w, &p)];

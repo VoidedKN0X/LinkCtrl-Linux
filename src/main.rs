@@ -329,6 +329,9 @@ fn main() -> glib::ExitCode {
     if let Some(i) = args.iter().position(|a| a == "--headless") {
         std::process::exit(headless::run(&args[i + 1..]));
     }
+    // The main thread owns the main context from here on: a thread that is ready before run() starts would take it otherwise, and the app wouldn't open.
+    let context = gtk::glib::MainContext::default();
+    let _main = context.acquire();
     data::guard::harden_process();
     let _ = rt::rt();
     // How the lock's file is, before anything is written.

@@ -129,7 +129,13 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-LinkCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+LinkCtrl has no server of its own and no analytics. It only talks to:
+
+- **devices on your own network** that speak KDE Connect; nothing but pairing goes to a device you
+  haven't paired
+
+Nothing on the internet is contacted: no account, no cloud, no relay server. The links on the You page
+open in your browser, only when you tap them.
 
 ## Security
 

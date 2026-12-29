@@ -75,6 +75,7 @@ pub fn add_by_address(win: &Window) {
     let d = adw::AlertDialog::new(Some(t("Add a device by address")), Some(t("Its IP address on this network. LinkCtrl will announce itself there now and every time it starts.")));
     d.set_extra_child(Some(&entry));
     d.add_responses(&[("cancel", t("Cancel")), ("add", t("Add"))]);
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.set_response_appearance("add", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("add"));
     let w = win.clone();

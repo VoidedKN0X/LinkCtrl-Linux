@@ -24,6 +24,7 @@ pub fn pair_dialog(win: &Window, id: &str) {
     let k = gtk::Label::builder().label(&key).css_classes(["ctrl-big-number", "numeric", "pair-key"]).selectable(true).build();
     dlg.set_extra_child(Some(&k));
     dlg.add_responses(&[("reject", t("Reject")), ("accept", t("Accept"))]);
+    dlg.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     dlg.set_response_appearance("accept", adw::ResponseAppearance::Suggested);
     dlg.set_default_response(Some("accept"));
     dlg.set_close_response("reject");
@@ -42,10 +43,13 @@ pub fn pair_dialog(win: &Window, id: &str) {
 }
 
 fn send_text_dialog(win: &Window, id: &str) {
-    let view = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).height_request(120).top_margin(10).bottom_margin(10).left_margin(12).right_margin(12).css_classes(["card"]).build();
+    let view = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).top_margin(10).bottom_margin(10).left_margin(12).right_margin(12).build();
+    // (Scrolls by itself: the line you are typing stays in sight in a long text.)
+    let sw = gtk::ScrolledWindow::builder().child(&view).min_content_height(120).max_content_height(320).propagate_natural_height(true).css_classes(["card"]).overflow(gtk::Overflow::Hidden).build();
     let d = adw::AlertDialog::new(Some(t("Send text or a link")), Some(t("Text goes to the other device's clipboard; a link opens there.")));
-    d.set_extra_child(Some(&view));
+    d.set_extra_child(Some(&sw));
     d.add_responses(&[("cancel", t("Cancel")), ("send", t("Send"))]);
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.set_response_appearance("send", adw::ResponseAppearance::Suggested);
     let (w, id) = (win.clone(), id.to_string());
     let buf = view.buffer();
@@ -66,6 +70,7 @@ fn ping_dialog(win: &Window, id: &str) {
     let d = adw::AlertDialog::new(Some(t("Send a ping")), None);
     d.set_extra_child(Some(&entry));
     d.add_responses(&[("cancel", t("Cancel")), ("send", t("Send"))]);
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.set_response_appearance("send", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("send"));
     let (w, id) = (win.clone(), id.to_string());

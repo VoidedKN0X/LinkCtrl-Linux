@@ -249,6 +249,7 @@ pub fn local_commands(win: &Window) {
             let d = adw::AlertDialog::new(Some(t("Add a command")), None);
             d.set_extra_child(Some(&b));
             d.add_responses(&[("cancel", t("Cancel")), ("add", t("Add"))]);
+            d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
             d.set_response_appearance("add", adw::ResponseAppearance::Suggested);
             d.set_default_response(Some("add"));
             let w2 = w.clone();

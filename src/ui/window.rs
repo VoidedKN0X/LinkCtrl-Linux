@@ -113,8 +113,9 @@ impl Window {
         let nav = adw::NavigationView::new();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
-        let win = adw::ApplicationWindow::builder().application(app).title("LinkCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("LinkCtrl").default_width(400).default_height(800).width_request(360).height_request(140).build();
         crate::ui::cover::install(&win, &toasts);
+        crate::ui::calm::dialogs(&win);
         let mut map = BTreeMap::new();
         for k in devices::list() {
             map.insert(k.id.clone(), Dev { id: k.id.clone(), name: k.name.clone(), kind: k.kind.clone(), paired: true, connected: false, pair: PairState::Paired, key: None, battery: None, addr: k.last_ip.clone(), info: None });
@@ -351,6 +352,7 @@ impl Window {
                     // Said once, at pairing: what is off for this device and where to switch it on.
                     let d = adw::AlertDialog::new(Some(&f("Paired with {name}", &[("name", &name)])), Some(t("Messages, contacts, remote input, running commands and the clipboard are off for this device. Switch on what you want on its page, under \"Plugins\".")));
                     d.add_responses(&[("ok", t("OK"))]);
+                    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
                     d.set_default_response(Some("ok"));
                     d.present(Some(self.widget()));
                 } else {

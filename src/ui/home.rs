@@ -93,6 +93,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
     // (As wide as the tab on screen: at large text a hidden tab made every page too wide.)
     stack.set_hhomogeneous(false);
+    stack.set_vhomogeneous(false);
     let you = crate::ui::widgets::square("avatar-default-symbolic", t("You"));
     {
         let w = win.clone();
@@ -118,6 +119,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    crate::ui::room::bar(win.widget(), &bar_blur);
     // Nothing is focused when a tab opens, so no text field opens the keyboard by itself.
     {
         let unfocus = |st: &adw::ViewStack| {

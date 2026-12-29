@@ -255,11 +255,17 @@ fn keyboard(win: &Window, id: &str) -> gtk::Box {
         b.upcast::<gtk::Widget>()
     };
     let row = |items: Vec<gtk::Widget>| {
-        // Six keys a row fit beside each other at 1.25 text too (no room to spare at 372 px).
+        // Six keys a row fit beside each other at 1.25 text too (no room to spare at 372 px); in larger text the second
+        // half stands below the first.
         let r = gtk::Box::builder().spacing(4).homogeneous(true).build();
-        for i in items {
-            r.append(&i);
+        for part in items.chunks(items.len() / 2) {
+            let half = gtk::Box::builder().spacing(4).homogeneous(true).build();
+            for i in part {
+                half.append(i);
+            }
+            r.append(&half);
         }
+        crate::ui::fit::row(&r);
         r
     };
     col.append(&row(vec![key("Esc", 14), key("Tab", 2), key("←", 4), key("↑", 5), key("↓", 7), key("→", 6)]));
@@ -293,14 +299,19 @@ fn presenter_buttons(win: &Window, id: &str) -> gtk::Box {
     big.append(&prev);
     big.append(&next);
     col.append(&big);
-    let small = gtk::Grid::builder().column_spacing(10).row_spacing(10).column_homogeneous(true).build();
+    let pairs = [0, 1].map(|_| gtk::Box::builder().spacing(10).homogeneous(true).build());
     for (n, (label, body)) in [(t("Start"), json!({"specialKey": 25})), (t("Stop"), json!({"specialKey": 14})), (t("Zoom in"), json!({"key": "+", "ctrl": true})), (t("Zoom out"), json!({"key": "-", "ctrl": true}))].into_iter().enumerate() {
         let b = gtk::Button::builder().label(label).css_classes(["outline-button"]).build();
         let (w, i) = (win.clone(), id.to_string());
         b.connect_clicked(move |_| send(&w, &i, body.clone()));
-        small.attach(&b, n as i32 % 2, n as i32 / 2, 1, 1);
+        pairs[n / 2].append(&b);
     }
-    col.append(&small);
+    for r in [&big, &pairs[0], &pairs[1]] {
+        crate::ui::fit::row(r);
+    }
+    for r in &pairs {
+        col.append(r);
+    }
     col
 }
 

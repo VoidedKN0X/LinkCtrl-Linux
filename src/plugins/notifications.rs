@@ -353,6 +353,7 @@ pub fn reply(win: &Window, target: &str) {
     let d = adw::AlertDialog::new(Some(&title), None);
     d.set_extra_child(Some(&entry));
     d.add_responses(&[("cancel", t("Cancel")), ("send", t("Send"))]);
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.set_response_appearance("send", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("send"));
     let (w, dev, rid) = (win.clone(), dev.to_string(), reply_id.to_string());

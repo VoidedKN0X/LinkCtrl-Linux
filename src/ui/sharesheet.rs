@@ -52,5 +52,6 @@ pub fn open(win: &Window, files: Vec<PathBuf>) {
     }
     d.set_extra_child(Some(&list));
     d.add_response("cancel", t("Cancel"));
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.present(Some(win.widget()));
 }

@@ -143,7 +143,8 @@ headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
 .heart { color: var(--ctrl-muted); }
 
 /* LinkCtrl: the touchpad, keys, media and stats */
-.touchpad { background: var(--card-bg-color); border-radius: 28px; min-height: 240px; border: 1px solid var(--ctrl-border); }
+.touchpad { background: var(--card-bg-color); border-radius: 28px; min-height: 120px; border: 1px solid var(--ctrl-border); }
+.touchpad.low { min-height: 30px; }
 button.key { min-height: 40px; padding: 0 1px; min-width: 0; border-radius: 12px; background: var(--ctrl-raised); font-weight: 600; font-size: 9.75pt; }
 button.key:checked { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); }
 .album-art { border-radius: 22px; }

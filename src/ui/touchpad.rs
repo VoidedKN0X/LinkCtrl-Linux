@@ -50,6 +50,22 @@ fn modifiers(mods: &Rc<RefCell<[bool; 4]>>, mut body: Value) -> Value {
     body
 }
 
+/// Sends a finger's movement: the laser pointer's, or the mouse pointer's and the wheel's.
+fn moved(w: &Window, id: &str, presenter: bool, (dx, dy): (f64, f64), scroll: f64) {
+    if presenter {
+        if dx != 0.0 || dy != 0.0 {
+            w.send(id, Packet::new("kdeconnect.presenter", json!({"dx": dx / 400.0, "dy": dy / 400.0})));
+        }
+        return;
+    }
+    if dx != 0.0 || dy != 0.0 {
+        send(w, id, json!({"dx": dx, "dy": dy}));
+    }
+    if scroll.abs() > 0.5 {
+        send(w, id, json!({"scroll": true, "dx": 0.0, "dy": scroll}));
+    }
+}
+
 /// The touch surface: raw touches (and the mouse, for testing on a computer).
 fn surface(win: &Window, id: &str, presenter: bool) -> gtk::Box {
     let pad = gtk::Box::builder().vexpand(true).hexpand(true).css_classes(["touchpad"]).build();
@@ -64,7 +80,10 @@ fn surface(win: &Window, id: &str, presenter: bool) -> gtk::Box {
         .margin_start(24)
         .margin_end(24)
         .build();
-    pad.append(&hint);
+    // (Not a word less room for the page because of the hint, and no touch taken from the pad.)
+    let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vscrollbar_policy(gtk::PolicyType::External).propagate_natural_height(true).valign(gtk::Align::Center).can_target(false).child(&hint).build();
+    pad.append(&sc);
+    crate::ui::room::only_with(win.widget(), &sc);
     let st = Rc::new(RefCell::new(Touch::default()));
     let legacy = gtk::EventControllerLegacy::new();
     let (w, id) = (win.clone(), id.to_string());
@@ -135,19 +154,7 @@ fn surface(win: &Window, id: &str, presenter: bool) -> gtk::Box {
                     let (dx, dy) = std::mem::take(&mut s.pending);
                     let sc = std::mem::take(&mut s.scroll);
                     drop(s);
-                    if presenter {
-                        if dx != 0.0 || dy != 0.0 {
-                            w.send(&id, Packet::new("kdeconnect.presenter", json!({"dx": dx / 400.0, "dy": dy / 400.0})));
-                        }
-                    } else {
-                        if dx != 0.0 || dy != 0.0 {
-                            send(&w, &id, json!({"dx": dx, "dy": dy}));
-                        }
-                        if sc.abs() > 0.5 {
-                            let v = if reverse { -sc } else { sc };
-                            send(&w, &id, json!({"scroll": true, "dx": 0.0, "dy": v}));
-                        }
-                    }
+                    moved(&w, &id, presenter, (dx, dy), if reverse { -sc } else { sc });
                 }));
             }
             return glib::Propagation::Stop;
@@ -159,6 +166,17 @@ fn surface(win: &Window, id: &str, presenter: bool) -> gtk::Box {
             }
             if let Some(t) = s.hold_timer.take() {
                 t.remove();
+            }
+            // What the timer still had to send: before the button's release, or the drop lands beside; and not at all once the
+            // laser pointer is out, or it lights again.
+            if presenter || s.holding {
+                if let Some(t) = s.flush.take() {
+                    t.remove();
+                    let (d, sc) = (std::mem::take(&mut s.pending), std::mem::take(&mut s.scroll));
+                    if !presenter {
+                        moved(&w, &id, false, d, if reverse { -sc } else { sc });
+                    }
+                }
             }
             if presenter {
                 drop(s);
@@ -315,14 +333,52 @@ fn presenter_buttons(win: &Window, id: &str) -> gtk::Box {
     col
 }
 
+/// The pad and its keys: one above the other, or, on a phone on its side, next to each other, where the keys scroll. (Only
+/// the direction of one box changes, so the field keeps the cursor.) `sub`: the line below the title, whose room it takes there.
+fn beside(win: &Window, col: &gtk::Box, pad: &gtk::Box, sub: &gtk::Label) {
+    // (All of it at once at 480 px, not only while the keyboard is open: a window that asks for more than it gets stays too high.)
+    let turn = |col: &gtk::Box, pad: &gtk::Box, sub: &gtk::Label, w: i32, h: i32| {
+        let side = w > h && h < 480;
+        sub.set_visible(!side);
+        col.set_margin_top(if side { 0 } else { 8 });
+        col.set_margin_bottom(if side { 8 } else { 20 });
+        col.set_orientation(if side { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical });
+        col.set_homogeneous(side);
+        if side { pad.add_css_class("low") } else { pad.remove_css_class("low") }
+    };
+    let win = win.widget();
+    turn(col, pad, sub, win.width(), win.height());
+    let Some(s) = win.surface() else { return };
+    let (c, p, u, id) = (col.downgrade(), pad.downgrade(), sub.downgrade(), Rc::new(Cell::new(None::<glib::SignalHandlerId>)));
+    let own = id.clone();
+    id.set(Some(s.connect_layout(move |s, w, h| {
+        if c.upgrade().is_none() {
+            // (The page is closed.)
+            if let Some(id) = own.take() {
+                s.disconnect(id);
+            }
+            return;
+        }
+        let (c, p, u) = (c.clone(), p.clone(), u.clone());
+        glib::idle_add_local_once(move || {
+            if let (Some(c), Some(p), Some(u)) = (c.upgrade(), p.upgrade(), u.upgrade()) {
+                turn(&c, &p, &u, w, h);
+            }
+        });
+    })));
+}
+
 pub fn open(win: &Window, id: &str, presenter: bool) {
     let Some(d) = win.device(id) else { return };
-    let col = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).margin_start(20).margin_end(20).margin_bottom(20).margin_top(8).build();
+    let col = gtk::Box::builder().spacing(12).margin_start(20).margin_end(20).margin_bottom(20).margin_top(8).build();
+    let scrolls = |w: &gtk::Box| gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).child(w).build();
+    let pad = surface(win, id, presenter);
     if presenter {
-        col.append(&presenter_buttons(win, id));
-        col.append(&surface(win, id, true));
+        col.append(&scrolls(&presenter_buttons(win, id)));
+        col.append(&pad);
     } else {
-        col.append(&surface(win, id, false));
+        col.append(&pad);
+        let keys = gtk::Box::new(gtk::Orientation::Vertical, 12);
         let buttons = gtk::Box::builder().spacing(10).homogeneous(true).build();
         for (label, what) in [(t("Left"), "singleclick"), (t("Middle"), "middleclick"), (t("Right"), "rightclick")] {
             let b = gtk::Button::builder().label(label).css_classes(["key", "mouse-button"]).build();
@@ -330,10 +386,12 @@ pub fn open(win: &Window, id: &str, presenter: bool) {
             b.connect_clicked(move |_| send(&w, &i, json!({ what: true })));
             buttons.append(&b);
         }
-        col.append(&buttons);
-        col.append(&keyboard(win, id));
+        keys.append(&buttons);
+        keys.append(&keyboard(win, id));
+        col.append(&scrolls(&keys));
     }
     let title = if presenter { t("Presenter") } else { t("Touchpad") };
-    let (page, _, _) = widgets::sub_page_with(title, Some(&d.name), if presenter { "presenter" } else { "touchpad" }, &col, &[]);
+    let (page, _, sub) = widgets::sub_page_with(title, Some(&d.name), if presenter { "presenter" } else { "touchpad" }, &col, &[]);
+    beside(win, &col, &pad, &sub);
     win.push(&page);
 }

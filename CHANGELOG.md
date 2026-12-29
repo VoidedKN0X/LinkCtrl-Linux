@@ -4,6 +4,10 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-29)
+
+**Fixed: the pages fit the screen in large text, and what you type stays in sight above the keyboard.** In large text the pages could be wider than the screen; titles and long lines now fit. With the phone on its side the touchpad and its keys stand next to each other. When you drag something with the touchpad, it is let go where your finger stopped, not a little before, and the laser pointer stays off after you lift your finger. In questions and on pages with a text field, the field stays in sight when the keyboard leaves little room. The app lock's PIN is kept more carefully: when the phone's storage is full or its keyring doesn't answer, LinkCtrl says so and the lock stays as it was, and your PIN stays when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found in another Ctrl app and never seen in LinkCtrl. Tested on a PC with the phone's system: all of this, "Forgot PIN?" and 100 starts in a row. On a Fairphone 6: the update from 1.0.21 with a PIN and a paired made-up computer, lock and unlock, and the touchpad page in large text (that the computer gets the taps and movements was checked on the PC). Not tried: a real computer, a real finger, and turning the phone itself.
+
 ## v1.0.21 (2026-12-27)
 
 Going to another tab while LinkCtrl asked for your finger could still turn fingerprint unlock on. The question now ends when you leave the page. (Seen on a Fairphone 6 with a stand-in fingerprint reader; not tried with a real finger.)

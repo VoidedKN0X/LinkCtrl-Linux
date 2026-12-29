@@ -14,6 +14,7 @@ pub mod devices;
 pub mod home;
 pub mod cover;
 pub mod calm;
+pub mod inview;
 pub mod room;
 pub mod lock;
 pub mod remote;

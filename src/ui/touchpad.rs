@@ -345,6 +345,11 @@ fn beside(win: &Window, col: &gtk::Box, pad: &gtk::Box, sub: &gtk::Label) {
         col.set_orientation(if side { gtk::Orientation::Horizontal } else { gtk::Orientation::Vertical });
         col.set_homogeneous(side);
         if side { pad.add_css_class("low") } else { pad.remove_css_class("low") }
+        // (Side by side the keys ask for no width of their own: large text needs more than the phone upright has, and turned back
+        // the window kept that width, with the keys past the edge.)
+        for sc in col.observe_children().iter::<glib::Object>().flatten().filter_map(|c| c.downcast::<gtk::ScrolledWindow>().ok()) {
+            sc.set_hscrollbar_policy(if side { gtk::PolicyType::External } else { gtk::PolicyType::Never });
+        }
     };
     let win = win.widget();
     turn(col, pad, sub, win.width(), win.height());

@@ -47,6 +47,7 @@ mod headless;
 mod haptic;
 mod i18n;
 mod intact;
+mod picsize;
 mod net;
 mod plugins;
 mod rt;

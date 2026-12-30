@@ -316,7 +316,8 @@ pub fn from_device(win: &Window, dev: &str, p: Packet, payload: Option<Payload>)
     let n = gio::Notification::new(&title);
     let from = if app.is_empty() { name.clone() } else { f("{app} on {device}", &[("app", &app), ("device", &name)]) };
     n.set_body(Some(&if text.is_empty() { from } else { format!("{text}\n{from}") }));
-    if let Some(Payload::Bytes(b)) = payload {
+    // (The phone's shell reads it: never one its reader could get stuck on.)
+    if let Some(Payload::Bytes(b)) = payload.filter(|p| matches!(p, Payload::Bytes(b) if crate::picsize::sent_opens(b))) {
         let icon = gio::BytesIcon::new(&glib::Bytes::from_owned(b));
         n.set_icon(&icon);
     }

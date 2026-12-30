@@ -8,7 +8,7 @@ use crate::i18n::t;
 /// Mono, upper-case section label ("NEARBY DEVICES"), with optional widgets at the end.
 pub fn section(text: &str, trailing: &[&gtk::Widget]) -> gtk::Box {
     let b = gtk::Box::builder().spacing(6).margin_start(16).margin_end(4).margin_top(18).margin_bottom(8).build();
-    let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["ctrl-label"]).build();
+    let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["ctrl-label"]).build();
     b.append(&l);
     for w in trailing {
         b.append(*w);
@@ -29,6 +29,50 @@ pub fn tile(icon: &str) -> gtk::Image {
     i
 }
 
+/// At large text a long word of a row ("Zwischenablage") lost its last letter to the next line: it gets smaller letters
+/// instead, and breaks only when they'd be too small.
+fn whole_words(row: &impl IsA<gtk::Widget>) {
+    fn look(w: &gtk::Widget) {
+        if let Some(l) = w.downcast_ref::<gtk::Label>() {
+            let room = l.width();
+            if !(l.wraps() && room > 0 && l.wrap_mode() == gtk::pango::WrapMode::WordChar) {
+                return;
+            }
+            l.set_attributes(None);
+            l.set_wrap_mode(gtk::pango::WrapMode::Word);
+            let mut scale = 1.0;
+            for _ in 0..3 {
+                let word = l.measure(gtk::Orientation::Horizontal, -1).0;
+                if word <= room {
+                    break;
+                }
+                // (Not in one go: the space between the letters doesn't get smaller with them.)
+                scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.6);
+                let small = gtk::pango::AttrList::new();
+                small.insert(gtk::pango::AttrFloat::new_scale(scale));
+                l.set_attributes(Some(&small));
+            }
+            l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+            return;
+        }
+        let mut c = w.first_child();
+        while let Some(x) = c {
+            look(&x);
+            c = x.next_sibling();
+        }
+    }
+    crate::ui::fit::when_sized(row, |r, _| {
+        // (On a page that was just opened the row has no width yet: one frame later.)
+        r.add_tick_callback(|r, _| {
+            if r.width() == 0 {
+                return gtk::glib::ControlFlow::Continue;
+            }
+            look(r.upcast_ref());
+            gtk::glib::ControlFlow::Break
+        });
+    });
+}
+
 /// A row with a tile, title and subtitle.
 pub fn row(icon: Option<&str>, title: &str, subtitle: Option<&str>) -> adw::ActionRow {
     let r = adw::ActionRow::builder().title(glib_escape(title)).build();
@@ -38,6 +82,7 @@ pub fn row(icon: Option<&str>, title: &str, subtitle: Option<&str>) -> adw::Acti
     if let Some(i) = icon {
         r.add_prefix(&tile(i));
     }
+    whole_words(&r);
     r
 }
 
@@ -112,6 +157,67 @@ pub fn page_column() -> (gtk::ScrolledWindow, gtk::Box) {
     (sw, col)
 }
 
+/// Up to three lines at large text, two else, then "…". A word that alone is wider than the room gets smaller letters first,
+/// and breaks only when they'd be too small.
+fn fit_title(l: &gtk::Label, room: i32) {
+    use gtk::pango::{AttrFloat, AttrList, EllipsizeMode, WrapMode};
+    l.set_attributes(None);
+    if room <= 0 {
+        return;
+    }
+    l.set_lines(if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304) { 3 } else { 2 });
+    l.set_ellipsize(EllipsizeMode::None);
+    l.set_wrap_mode(WrapMode::Word);
+    let mut scale = 1.0;
+    for _ in 0..3 {
+        let word = l.measure(gtk::Orientation::Horizontal, -1).0;
+        if word <= room {
+            break;
+        }
+        scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.65);
+        let small = AttrList::new();
+        small.insert(AttrFloat::new_scale(scale));
+        l.set_attributes(Some(&small));
+    }
+    l.set_wrap_mode(WrapMode::WordChar);
+    l.set_ellipsize(EllipsizeMode::End);
+}
+
+/// The title of a top bar keeps to the room that the bar's buttons leave ([fit_title]).
+fn title_fits(title: &gtk::Label, bar: &adw::HeaderBar) {
+    // (The bar's own padding, and the gaps between what stands in it.)
+    fn beside(l: &gtk::Label, bar: &adw::HeaderBar) -> i32 {
+        fn walk(w: &gtk::Widget, title: &gtk::Widget) -> i32 {
+            if w == title || !w.is_visible() {
+                return 0;
+            }
+            if w.is::<gtk::Button>() || w.is::<gtk::MenuButton>() {
+                return w.measure(gtk::Orientation::Horizontal, -1).1 + 7;
+            }
+            let (mut sum, mut c) = (0, w.first_child());
+            while let Some(x) = c {
+                sum += walk(&x, title);
+                c = x.next_sibling();
+            }
+            sum
+        }
+        walk(bar.upcast_ref(), l.upcast_ref()) + 52
+    }
+    let b = bar.downgrade();
+    let again = move |l: &gtk::Label, width: i32| {
+        if let Some(b) = b.upgrade().filter(|_| width > 0) {
+            fit_title(l, width - beside(l, &b));
+        }
+    };
+    let b2 = again.clone();
+    crate::ui::fit::when_sized(title, move |l, width| again(l, width));
+    title.connect_label_notify(move |l| {
+        if l.is_mapped() {
+            b2(l, l.root().map_or(0, |r| r.width()));
+        }
+    });
+}
+
 /// A sub screen's top bar (CtrlBackBar, as in FilesCtrl): a 44 square back button, then the title in
 /// bold on the left with an optional mono subtitle under it, and actions on the right.
 pub fn back_bar(title: &str, subtitle: Option<&str>, actions: &[&gtk::Widget]) -> (adw::HeaderBar, gtk::Label, gtk::Label) {
@@ -119,13 +225,16 @@ pub fn back_bar(title: &str, subtitle: Option<&str>, actions: &[&gtk::Widget]) -
     hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
     let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
     hb.pack_start(&back);
-    let tl = gtk::Label::builder().label(title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
+    // A title that doesn't fit beside the buttons goes on in a second line (with large text a third) instead of being cut off.
+    let lines = if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304) { 3 } else { 2 };
+    let tl = gtk::Label::builder().label(title).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(lines).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
     let sl = gtk::Label::builder().label(subtitle.unwrap_or("")).visible(subtitle.is_some_and(|s| !s.is_empty())).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-sub"]).build();
     let tb = gtk::Box::new(gtk::Orientation::Vertical, 0);
     tb.set_valign(gtk::Align::Center);
     tb.append(&tl);
     tb.append(&sl);
-    hb.pack_start(&tb);
+    hb.pack_start(&super::title_slot::Slot::around(&tb));
+    title_fits(&tl, &hb);
     for a in actions.iter().rev() {
         hb.pack_end(*a);
     }
@@ -198,7 +307,22 @@ pub fn group(title: Option<&str>, footer: Option<&str>) -> adw::PreferencesGroup
     if let Some(f) = footer {
         g.set_description(Some(&glib_escape(f)));
     }
+    whole_title(g.upcast_ref());
     g
+}
+
+/// libadwaita cuts the title of a group that is wider than the screen (large text): here it goes on in a second line.
+fn whole_title(w: &gtk::Widget) {
+    if let Some(l) = w.downcast_ref::<gtk::Label>().filter(|l| l.ellipsize() != gtk::pango::EllipsizeMode::None) {
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        l.set_wrap(true);
+        l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+    }
+    let mut c = w.first_child();
+    while let Some(x) = c {
+        whole_title(&x);
+        c = x.next_sibling();
+    }
 }
 
 /// A switch row with its tile; ticks like the system switches.
@@ -210,6 +334,7 @@ pub fn switch_row(title: &str, subtitle: Option<&str>, icon: Option<&str>, activ
     if let Some(i) = icon {
         r.add_prefix(&tile(i));
     }
+    whole_words(&r);
     r.connect_active_notify(move |r| {
         crate::app::haptic(if r.is_active() { crate::haptic::ON } else { crate::haptic::OFF });
         // A tap on a switch doesn't move the focus: a page opened from here would come back scrolled to where it was.

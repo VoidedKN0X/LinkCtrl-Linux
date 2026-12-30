@@ -181,7 +181,7 @@ fn update_media(win: &Window, m: &Media) {
         m.volume.set_value(p.volume as f64);
         if *m.art_url.borrow() != p.art_url || (p.art.is_some() && m.art.paintable().is_none()) {
             m.art_url.replace(p.art_url.clone());
-            let tex = p.art.as_ref().and_then(|b| gdk::Texture::from_bytes(b).ok());
+            let tex = p.art.as_ref().filter(|b| crate::picsize::sent_opens(b)).and_then(|b| gdk::Texture::from_bytes(b).ok());
             m.art.set_paintable(tex.as_ref());
         }
         let has_art = m.art.paintable().is_some();

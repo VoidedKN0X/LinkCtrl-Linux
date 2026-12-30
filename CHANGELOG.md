@@ -4,6 +4,10 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2026-12-31)
+
+"Forgot PIN?" now erases only once your phone's keyring is open. The keyring can ask for its password first, and that question can stay up for two minutes; before, your paired devices and settings were already deleted while it waited (found by reading). Close the question, leave it unanswered or answer the phone's own question with no, and nothing is touched: the page says the lock is still on. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.25 with a PIN, a wrong PIN refused, the right one opens, five locked starts in a row, and "Forgot PIN?" to its end. On a PC with the phone's system: every file compared before and after for each of those answers, and the pages in German and French on a window 360 px wide.
+
 ## v1.0.25 (2026-12-30)
 
 **Better with large text:** the words in empty text fields are shown whole, such as "Type on the computer".

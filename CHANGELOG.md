@@ -4,6 +4,16 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-30)
+
+a PIN typed while the phone asks for the keyring's password now says "Waiting for the keyring", and LinkCtrl opens by itself after the answer. Before, the page could stand still.
+
+**Better with large text:** the names in the tab bar are shown whole.
+
+**Fixed:** a page scrolls too when the finger starts on text that can be marked, such as the pairing key.
+
+Checked on a PC with the phone's system and made-up data: the keyring's password asked and answered late, also with a PIN typed in the meantime; the pages in German with large text and long names; 400 starts one after another, half of them with the app lock on and half on one processor core. On a Fairphone 6: updated from the last version with an app PIN, a wrong and the right PIN, five starts. Not tried: a real finger on the screen.
+
 ## v1.0.23 (2026-12-30)
 
 On the app lock's page a wrong PIN is now always told in sight, also with the phone on its side and the page scrolled down. During the wait after five wrong tries the page stays where you scrolled it, so "Forgot PIN?" can be reached. "Forgot PIN?" says that your phone's password is asked first, and when it isn't confirmed, that nothing was deleted.

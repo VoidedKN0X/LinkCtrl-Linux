@@ -117,6 +117,7 @@ impl Window {
         crate::ui::cover::install(&win, &toasts);
         crate::ui::calm::dialogs(&win);
         crate::ui::inview::pages(&win);
+        crate::ui::touchtext::install(&win);
         let mut map = BTreeMap::new();
         for k in devices::list() {
             map.insert(k.id.clone(), Dev { id: k.id.clone(), name: k.name.clone(), kind: k.kind.clone(), paired: true, connected: false, pair: PairState::Paired, key: None, battery: None, addr: k.last_ip.clone(), info: None });

@@ -31,6 +31,8 @@ LinkCtrl is not made by or affiliated with KDE.
 - Encryption info: both SHA-256 certificate fingerprints on the device screen.
 
 **Plugins** (each can be turned off for all devices in Settings, or per device on its screen)
+- **A new pairing starts small**: text messages, contacts, remote input, run commands and the clipboard are
+  off for a newly paired device until you turn them on, on its screen.
 - **Battery**: this phone's charge and charging state (UPower) to paired devices, theirs on the device
   screen, a notification when theirs runs low.
 - **Ping**: both ways, with an optional message.

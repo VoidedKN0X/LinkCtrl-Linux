@@ -14,7 +14,7 @@ Checked on a PC with the phone's system and made-up data: the pages in German an
 
 ## v1.0.24 (2026-12-30)
 
-a PIN typed while the phone asks for the keyring's password now says "Waiting for the keyring", and LinkCtrl opens by itself after the answer. Before, the page could stand still.
+**Fixed:** a PIN typed while the phone asks for the keyring's password now says "Waiting for the keyring", and LinkCtrl opens by itself after the answer. Before, the page could stand still.
 
 **Better with large text:** the names in the tab bar are shown whole.
 
@@ -24,7 +24,7 @@ Checked on a PC with the phone's system and made-up data: the keyring's password
 
 ## v1.0.23 (2026-12-30)
 
-On the app lock's page a wrong PIN is now always told in sight, also with the phone on its side and the page scrolled down. During the wait after five wrong tries the page stays where you scrolled it, so "Forgot PIN?" can be reached. "Forgot PIN?" says that your phone's password is asked first, and when it isn't confirmed, that nothing was deleted.
+**Better:** On the app lock's page a wrong PIN is now always told in sight, also with the phone on its side and the page scrolled down. During the wait after five wrong tries the page stays where you scrolled it, so "Forgot PIN?" can be reached. "Forgot PIN?" says that your phone's password is asked first, and when it isn't confirmed, that nothing was deleted.
 
 At large text long page titles and headings go on in a second line, and long words in the settings get smaller letters instead of breaking. In German your device is called "Smartphone" everywhere.
 
@@ -76,7 +76,7 @@ The page that asks for your PIN in Settings has a back button now. Leaving it wh
 
 ## v1.0.17 (2026-12-25)
 
-"find my phone" didn't ring: the phone's service for ringtones and vibration refused the request. Now it's asked the right way, and "Found it" ends it.
+**Fixed:** "find my phone" didn't ring: the phone's service for ringtones and vibration refused the request. Now it's asked the right way, and "Found it" ends it.
 **Fixed:** the PIN keys no longer move when the text above them changes or goes.
 **New:** a short vibration for PIN keys, switches and another tab, and a firmer one for a wrong PIN. It follows the phone's own feedback setting and makes no sound.
 Settings that can't be read are kept aside, and while the phone's keyring is silent the app lock waits for it instead of guessing.
@@ -88,7 +88,7 @@ Damaged settings, paired devices and lock files no longer count as empty: they a
 
 ## v1.0.15 (2026-12-24)
 
-the app lock now covers everything of LinkCtrl, open dialogs included. After unlocking, what was open and typed is still there.
+**Fixed:** the app lock now covers everything of LinkCtrl, open dialogs included. After unlocking, what was open and typed is still there.
 Fixed: long values, such as when to lock again, are no longer cut off.
 
 ## v1.0.14 (2026-12-24)

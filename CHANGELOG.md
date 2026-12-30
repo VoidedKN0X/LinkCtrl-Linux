@@ -4,6 +4,16 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.23 (2026-12-30)
+
+On the app lock's page a wrong PIN is now always told in sight, also with the phone on its side and the page scrolled down. During the wait after five wrong tries the page stays where you scrolled it, so "Forgot PIN?" can be reached. "Forgot PIN?" says that your phone's password is asked first, and when it isn't confirmed, that nothing was deleted.
+
+At large text long page titles and headings go on in a second line, and long words in the settings get smaller letters instead of breaking. In German your device is called "Smartphone" everywhere.
+
+Pictures from a paired device (a player's cover, a notification's picture) are looked at first: a damaged JPEG XL picture could keep the system's picture reader busy for ever, so JPEG XL isn't shown any more. What such a notification looks like in the phone's own shell was not looked at.
+
+Tested on a Fairphone 6: updating over 1.0.22 with an app PIN, unlocking by touch and with typed digits. The rest was seen in the same system on a PC, with a made-up paired device. Turning the phone itself and a finger on the screen were not tried.
+
 ## v1.0.22 (2026-12-29)
 
 **Fixed: the pages fit the screen in large text, and what you type stays in sight above the keyboard.** In large text the pages could be wider than the screen; titles and long lines now fit. With the phone on its side the touchpad and its keys stand next to each other. When you drag something with the touchpad, it is let go where your finger stopped, not a little before, and the laser pointer stays off after you lift your finger. In questions and on pages with a text field, the field stays in sight when the keyboard leaves little room. The app lock's PIN is kept more carefully: when the phone's storage is full or its keyring doesn't answer, LinkCtrl says so and the lock stays as it was, and your PIN stays when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found in another Ctrl app and never seen in LinkCtrl. Tested on a PC with the phone's system: all of this, "Forgot PIN?" and 100 starts in a row. On a Fairphone 6: the update from 1.0.21 with a PIN and a paired made-up computer, lock and unlock, and the touchpad page in large text (that the computer gets the taps and movements was checked on the PC). Not tried: a real computer, a real finger, and turning the phone itself.

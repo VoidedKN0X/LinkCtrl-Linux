@@ -86,6 +86,9 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.23" date="2026-12-30">
+      <url type="details">https://github.com/VoidedKN0X/LinkCtrl-Linux/releases/tag/v1.0.23</url>
+    </release>
     <release version="1.0.22" date="2026-12-29">
       <description>
         <p>In large text the pages could be wider than the screen; titles and long lines now fit. With the phone on its side the touchpad and its keys stand next to each other. When you drag something with the touchpad, it is let go where your finger stopped, not a little before, and the laser pointer stays off after you lift your finger. In questions and on pages with a text field, the field stays in sight when the keyboard leaves little room. The app lock's PIN is kept more carefully: when the phone's storage is full or its keyring doesn't answer, LinkCtrl says so and the lock stays as it was, and your PIN stays when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found in another Ctrl app and never seen in LinkCtrl. Tested on a PC with the phone's system: all of this, "Forgot PIN?" and 100 starts in a row. On a Fairphone 6: the update from 1.0.21 with a PIN and a paired made-up computer, lock and unlock, and the touchpad page in large text (that the computer gets the taps and movements was checked on the PC). Not tried: a real computer, a real finger, and turning the phone itself.</p>

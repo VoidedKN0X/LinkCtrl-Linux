@@ -396,5 +396,9 @@
 "This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Smartphones voll?",
 "Touch the fingerprint sensor": "Berühre den Fingerabdrucksensor",
 "A computer may still open this phone's files: its key couldn't be taken out of ~/.ssh/authorized_keys. Remove the line with \"linkctrl:\" in it.": "Ein Computer kann die Dateien dieses Smartphones vielleicht noch öffnen: Sein Schlüssel konnte nicht aus ~/.ssh/authorized_keys entfernt werden. Entferne dort die Zeile mit \"linkctrl:\".",
-"The computer can't browse this phone: the list of computers let in (~/.ssh/authorized_keys) couldn't be read or saved. Nothing in it was changed.": "Der Computer kann dieses Smartphone nicht durchsuchen: Die Liste der zugelassenen Computer (~/.ssh/authorized_keys) konnte nicht gelesen oder gespeichert werden. Daran wurde nichts geändert."
+"The computer can't browse this phone: the list of computers let in (~/.ssh/authorized_keys) couldn't be read or saved. Nothing in it was changed.": "Der Computer kann dieses Smartphone nicht durchsuchen: Die Liste der zugelassenen Computer (~/.ssh/authorized_keys) konnte nicht gelesen oder gespeichert werden. Daran wurde nichts geändert.",
+"Type on the computer": "Auf dem Computer schreiben",
+"Command": "Befehl",
+"For example loginctl lock-session": "Zum Beispiel loginctl lock-session",
+"KDE CONNECT · PROTOCOL 8 · TELEMETRY-FREE · AARCH64": "KDE CONNECT · PROTOKOLL 8 · OHNE TELEMETRIE · AARCH64"
 }

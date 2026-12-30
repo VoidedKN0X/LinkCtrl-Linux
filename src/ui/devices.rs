@@ -72,6 +72,7 @@ pub fn device_row(win: &Window, d: &Dev) -> adw::ActionRow {
 /// "Add a device by address": for networks that don't pass broadcasts.
 pub fn add_by_address(win: &Window) {
     let entry = gtk::Entry::builder().placeholder_text("192.168.0.20").input_purpose(gtk::InputPurpose::FreeForm).activates_default(true).build();
+    crate::ui::hint::fits(&entry);
     let d = adw::AlertDialog::new(Some(t("Add a device by address")), Some(t("Its IP address on this network. LinkCtrl will announce itself there now and every time it starts.")));
     d.set_extra_child(Some(&entry));
     d.add_responses(&[("cancel", t("Cancel")), ("add", t("Add"))]);

@@ -396,5 +396,9 @@
 "This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
 "Touch the fingerprint sensor": "Raak de vingerafdruksensor aan",
 "A computer may still open this phone's files: its key couldn't be taken out of ~/.ssh/authorized_keys. Remove the line with \"linkctrl:\" in it.": "Een computer kan de bestanden van deze telefoon misschien nog openen: zijn sleutel kon niet uit ~/.ssh/authorized_keys gehaald worden. Verwijder daar de regel met \"linkctrl:\" in.",
-"The computer can't browse this phone: the list of computers let in (~/.ssh/authorized_keys) couldn't be read or saved. Nothing in it was changed.": "De computer kan niet door deze telefoon bladeren: de lijst met toegelaten computers (~/.ssh/authorized_keys) kon niet gelezen of opgeslagen worden. Er is niets in veranderd."
+"The computer can't browse this phone: the list of computers let in (~/.ssh/authorized_keys) couldn't be read or saved. Nothing in it was changed.": "De computer kan niet door deze telefoon bladeren: de lijst met toegelaten computers (~/.ssh/authorized_keys) kon niet gelezen of opgeslagen worden. Er is niets in veranderd.",
+"Type on the computer": "Typen op de computer",
+"Command": "Commando",
+"For example loginctl lock-session": "Bijvoorbeeld loginctl lock-session",
+"KDE CONNECT · PROTOCOL 8 · TELEMETRY-FREE · AARCH64": "KDE CONNECT · PROTOCOL 8 · ZONDER TELEMETRIE · AARCH64"
 }

@@ -67,6 +67,7 @@ fn send_text_dialog(win: &Window, id: &str) {
 
 fn ping_dialog(win: &Window, id: &str) {
     let entry = gtk::Entry::builder().placeholder_text(t("Message (optional)")).activates_default(true).build();
+    crate::ui::hint::fits(&entry);
     let d = adw::AlertDialog::new(Some(t("Send a ping")), None);
     d.set_extra_child(Some(&entry));
     d.add_responses(&[("cancel", t("Cancel")), ("send", t("Send"))]);

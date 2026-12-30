@@ -26,6 +26,7 @@ pub mod sharesheet;
 pub mod tools;
 pub mod touchpad;
 pub mod touchtext;
+pub mod hint;
 pub mod widgets;
 pub mod window;
 pub mod you;

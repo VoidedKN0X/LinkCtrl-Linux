@@ -210,7 +210,9 @@ fn surface(win: &Window, id: &str, presenter: bool) -> gtk::Box {
 fn keyboard(win: &Window, id: &str) -> gtk::Box {
     let col = gtk::Box::new(gtk::Orientation::Vertical, 10);
     let mods: Rc<RefCell<[bool; 4]>> = Rc::new(RefCell::new([false; 4]));
-    let entry = gtk::Entry::builder().placeholder_text(t("Type here to type on the computer")).hexpand(true).build();
+    let entry = gtk::Entry::builder().placeholder_text(t("Type on the computer")).hexpand(true).build();
+    entry.update_property(&[gtk::accessible::Property::Label(t("Type here to type on the computer"))]);
+    crate::ui::hint::fits(&entry);
     let last = Rc::new(RefCell::new(String::new()));
     let busy = Rc::new(Cell::new(false));
     {

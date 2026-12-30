@@ -242,10 +242,14 @@ pub fn local_commands(win: &Window) {
         let w = win.clone();
         add.connect_clicked(move |_| {
             let name = gtk::Entry::builder().placeholder_text(t("Name")).build();
-            let cmd = gtk::Entry::builder().placeholder_text(t("Command, e.g. loginctl lock-session")).activates_default(true).build();
+            crate::ui::hint::fits(&name);
+            let cmd = gtk::Entry::builder().placeholder_text(t("Command")).activates_default(true).build();
+            cmd.update_property(&[gtk::accessible::Property::Label(t("Command, e.g. loginctl lock-session"))]);
+            crate::ui::hint::fits(&cmd);
             let b = gtk::Box::new(gtk::Orientation::Vertical, 8);
             b.append(&name);
             b.append(&cmd);
+            b.append(&gtk::Label::builder().label(t("For example loginctl lock-session")).wrap(true).xalign(0.0).css_classes(["dim-label", "caption"]).build());
             let d = adw::AlertDialog::new(Some(t("Add a command")), None);
             d.set_extra_child(Some(&b));
             d.add_responses(&[("cancel", t("Cancel")), ("add", t("Add"))]);

@@ -394,6 +394,7 @@ pub fn choice_row(parent: &impl IsA<gtk::Widget>, title: &str, icon: Option<&str
 /// An entry row that saves when you press Enter or leave it.
 pub fn entry_row(title: &str, value: &str, on: impl Fn(&str) + 'static) -> adw::EntryRow {
     let r = adw::EntryRow::builder().title(glib_escape(title)).text(value).show_apply_button(true).build();
+    crate::ui::hint::fits(&r);
     r.connect_apply(move |r| on(r.text().as_str()));
     r
 }

@@ -69,7 +69,11 @@ pub fn number(l: &gtk::Label, outer: i32) {
             l.set_attributes(Some(&small));
         }
     }
-    when_sized(l, move |l, width| fit(l, width - outer));
+    when_sized(l, move |l, width| {
+        // (Sized for the phone upright also while it's on its side: turned back, the window kept the width of the larger number.)
+        let upright = l.root().and_then(|r| r.surface()).and_then(|s| s.display().monitor_at_surface(&s)).map_or(width, |m| m.geometry().width().min(m.geometry().height()));
+        fit(l, width.min(upright) - outer)
+    });
     // (The digits are all as wide as each other, so only another number of them asks for a new look.)
     let count = std::cell::Cell::new(l.label().chars().count());
     l.connect_label_notify(move |l| {

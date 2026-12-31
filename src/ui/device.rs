@@ -20,9 +20,15 @@ pub fn pair_dialog(win: &Window, id: &str) {
     }
     win.close_pair_dialog(id);
     let key = d.key.clone().unwrap_or_default();
-    let dlg = adw::AlertDialog::new(Some(&f("Pair with {name}?", &[("name", &d.name)])), Some(&f("Check that {name} shows the same key. Once paired, it can send you files, see this phone's notifications and battery, and control what you allow.", &[("name", &d.name)])));
-    let k = gtk::Label::builder().label(&key).css_classes(["ctrl-big-number", "numeric", "pair-key"]).selectable(true).build();
-    dlg.set_extra_child(Some(&k));
+    let dlg = adw::AlertDialog::new(Some(&f("Pair with {name}?", &[("name", &d.name)])), None);
+    // The key first, then the words: below them it was out of sight at large text, with "Accept" in reach.
+    let what = gtk::Label::builder().label(f("Check that {name} shows the same key. Once paired, it can send you files, see this phone's notifications and battery, and control what you allow.", &[("name", &d.name)])).wrap(true).justify(gtk::Justification::Center).build();
+    let k = widgets::pair_key(&key);
+    let both = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    both.append(&k);
+    both.append(&what);
+    dlg.set_extra_child(Some(&both));
+    dlg.upcast_ref::<gtk::Widget>().update_relation(&[gtk::accessible::Relation::DescribedBy(&[k.upcast_ref(), what.upcast_ref()])]);
     dlg.add_responses(&[("reject", t("Reject")), ("accept", t("Accept"))]);
     dlg.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     dlg.set_response_appearance("accept", adw::ResponseAppearance::Suggested);
@@ -186,7 +192,7 @@ fn fill(win: &Window, id: &str, col: &gtk::Box, title: &gtk::Label, sub: &gtk::L
             PairState::RequestedByPeer => {
                 card.append(&widgets::text(&f("{name} wants to pair with this phone", &[("name", &d.name)]), &["heading"]));
                 card.append(&widgets::text(t("Check that both screens show this key:"), &["dim-label"]));
-                card.append(&gtk::Label::builder().label(d.key.clone().unwrap_or_default()).css_classes(["ctrl-big-number", "numeric", "pair-key"]).selectable(true).build());
+                card.append(&widgets::pair_key(&d.key.clone().unwrap_or_default()));
                 let row = gtk::Box::builder().spacing(10).homogeneous(true).build();
                 let rej = widgets::secondary(t("Reject"));
                 let acc = widgets::primary(t("Accept"));
@@ -201,7 +207,7 @@ fn fill(win: &Window, id: &str, col: &gtk::Box, title: &gtk::Label, sub: &gtk::L
             PairState::Requested => {
                 card.append(&widgets::text(&f("Waiting for {name} to accept…", &[("name", &d.name)]), &["heading"]));
                 card.append(&widgets::text(t("Check that both screens show this key:"), &["dim-label"]));
-                card.append(&gtk::Label::builder().label(d.key.clone().unwrap_or_default()).css_classes(["ctrl-big-number", "numeric", "pair-key"]).selectable(true).build());
+                card.append(&widgets::pair_key(&d.key.clone().unwrap_or_default()));
                 let cancel = widgets::secondary(t("Cancel"));
                 let (w, i) = (win.clone(), id.to_string());
                 cancel.connect_clicked(move |_| w.reject_pair(&i));

@@ -30,7 +30,7 @@ pub fn tile(icon: &str) -> gtk::Image {
 }
 
 /// At large text a long word of a row ("Zwischenablage") lost its last letter to the next line: it gets smaller letters
-/// instead, and breaks only when they'd be too small.
+/// instead. When they'd be too small (an address, a long file name), it breaks at its own size.
 fn whole_words(row: &impl IsA<gtk::Widget>) {
     fn look(w: &gtk::Widget) {
         if let Some(l) = w.downcast_ref::<gtk::Label>() {
@@ -51,6 +51,9 @@ fn whole_words(row: &impl IsA<gtk::Widget>) {
                 let small = gtk::pango::AttrList::new();
                 small.insert(gtk::pango::AttrFloat::new_scale(scale));
                 l.set_attributes(Some(&small));
+            }
+            if l.measure(gtk::Orientation::Horizontal, -1).0 > room {
+                l.set_attributes(None);
             }
             l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
             return;
@@ -139,6 +142,29 @@ pub fn segment(options: &[(&str, String)], selected: &str, on_pick: impl Fn(&str
 pub fn status(text: &str, on: bool) -> gtk::Box {
     let b = gtk::Box::builder().spacing(8).halign(gtk::Align::Center).build();
     let l = gtk::Label::builder().label(text.to_uppercase()).css_classes(["ctrl-status"]).build();
+    // (At large text the line was wider than the phone, and the page with it: smaller letters then. 64: the page's margins and
+    // the dot. "…" only until the width is known: with it GTK cuts the last letter of a line that fits.)
+    if gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304) {
+        l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    }
+    crate::ui::fit::when_sized(&l, |l, width| {
+        // (Sized for the phone upright also while it's on its side: turned back, the window kept the width of the longer line.)
+        let upright = l.root().and_then(|r| r.surface()).and_then(|s| s.display().monitor_at_surface(&s)).map_or(width, |m| m.geometry().width().min(m.geometry().height()));
+        let room = width.min(upright) - 64;
+        l.set_attributes(None);
+        l.set_ellipsize(gtk::pango::EllipsizeMode::None);
+        let mut scale = 1.0;
+        for _ in 0..4 {
+            let line = l.measure(gtk::Orientation::Horizontal, -1).0;
+            if line <= room {
+                break;
+            }
+            scale *= f64::from(room) / f64::from(line) * 0.98;
+            let small = gtk::pango::AttrList::new();
+            small.insert(gtk::pango::AttrFloat::new_scale(scale));
+            l.set_attributes(Some(&small));
+        }
+    });
     let d = gtk::Box::builder().css_classes(["ctrl-dot"]).valign(gtk::Align::Center).build();
     if on {
         l.add_css_class("on");
@@ -158,8 +184,8 @@ pub fn page_column() -> (gtk::ScrolledWindow, gtk::Box) {
 }
 
 /// Up to three lines at large text, two else, then "…". A word that alone is wider than the room gets smaller letters first,
-/// and breaks only when they'd be too small.
-fn fit_title(l: &gtk::Label, room: i32) {
+/// and breaks only when they'd be too small (`least`).
+fn fit_title(l: &gtk::Label, room: i32, least: f64) {
     use gtk::pango::{AttrFloat, AttrList, EllipsizeMode, WrapMode};
     l.set_attributes(None);
     if room <= 0 {
@@ -174,13 +200,52 @@ fn fit_title(l: &gtk::Label, room: i32) {
         if word <= room {
             break;
         }
-        scale = f64::max(scale * room as f64 / word as f64 * 0.98, 0.65);
+        scale = f64::max(scale * room as f64 / word as f64 * 0.98, least);
         let small = AttrList::new();
         small.insert(AttrFloat::new_scale(scale));
         l.set_attributes(Some(&small));
     }
     l.set_wrap_mode(WrapMode::WordChar);
     l.set_ellipsize(EllipsizeMode::End);
+}
+
+/// The one word of a small button gets smaller letters when there is no room for it, so the button asks for no width.
+pub fn small_word(l: &gtk::Label) {
+    l.set_wrap(true);
+    l.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    l.set_justify(gtk::Justification::Center);
+    crate::ui::fit::when_sized(l, |l, _| {
+        // (One frame later, as in [whole_words].)
+        l.add_tick_callback(|l, _| {
+            if l.width() == 0 {
+                return gtk::glib::ControlFlow::Continue;
+            }
+            fit_title(l, l.width(), 0.6);
+            gtk::glib::ControlFlow::Break
+        });
+    });
+}
+
+/// The key that both screens show while pairing. It's there to be compared, so what it stands in scrolls to it when there
+/// is no room for all of it (large text, a long name, a phone on its side).
+pub fn pair_key(key: &str) -> gtk::Label {
+    let l = gtk::Label::builder().label(key).css_classes(["ctrl-big-number", "numeric", "pair-key"]).selectable(true).build();
+    crate::ui::fit::when_sized(&l, |l, _| {
+        // (For half a second: the dialog and its buttons get their height a few frames later.)
+        let frames = std::cell::Cell::new(30);
+        l.add_tick_callback(move |l, _| {
+            if let Some(sw) = l.ancestor(gtk::ScrolledWindow::static_type()).and_downcast::<gtk::ScrolledWindow>() {
+                let (adj, top) = (sw.vadjustment(), l.compute_point(&sw, &gtk::graphene::Point::new(0.0, 0.0)).map_or(0.0, |p| f64::from(p.y())));
+                let below = top + f64::from(l.height()) + 6.0 - adj.page_size();
+                if below > 0.0 {
+                    adj.set_value(adj.value() + below.min(top));
+                }
+            }
+            frames.set(frames.get() - 1);
+            if frames.get() > 0 { gtk::glib::ControlFlow::Continue } else { gtk::glib::ControlFlow::Break }
+        });
+    });
+    l
 }
 
 /// The title of a top bar keeps to the room that the bar's buttons leave ([fit_title]).
@@ -206,7 +271,7 @@ fn title_fits(title: &gtk::Label, bar: &adw::HeaderBar) {
     let b = bar.downgrade();
     let again = move |l: &gtk::Label, width: i32| {
         if let Some(b) = b.upgrade().filter(|_| width > 0) {
-            fit_title(l, width - beside(l, &b));
+            fit_title(l, width - beside(l, &b), 0.65);
         }
     };
     let b2 = again.clone();
@@ -413,9 +478,22 @@ pub fn pick(icon: &str, label: &str) -> gtk::Button {
     // Centred: beside a tile with a label of two lines, one line stands in the middle.
     let b = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).valign(gtk::Align::Center).build();
     b.append(&gtk::Image::from_icon_name(icon));
-    // Two lines at most, a word too long for the tile broken where needed (as on Android): a whole
-    // "Zwischenablage" made the three tiles of a row wider than the phone.
-    b.append(&gtk::Label::builder().label(label).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).max_width_chars(12).build());
+    // Three lines at most ("Envoyer le presse-papiers"), four at large text. A word too long for the tile gets smaller
+    // letters: a whole "Zwischenablage" made the three tiles of a row wider than the phone.
+    let l = gtk::Label::builder().label(label).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).justify(gtk::Justification::Center).max_width_chars(12).build();
+    b.append(&l);
+    crate::ui::fit::when_sized(&l, |l, _| {
+        // (One frame later, as in [whole_words]. The label is as wide as the tile leaves it.)
+        l.add_tick_callback(|l, _| {
+            let room = l.parent().map_or(0, |b| b.width());
+            if room == 0 {
+                return gtk::glib::ControlFlow::Continue;
+            }
+            fit_title(l, room, 0.6);
+            l.set_lines(l.lines() + 1);
+            gtk::glib::ControlFlow::Break
+        });
+    });
     gtk::Button::builder().child(&b).css_classes(["ctrl-pick"]).hexpand(true).build()
 }
 

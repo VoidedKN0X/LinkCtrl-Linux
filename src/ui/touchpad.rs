@@ -389,6 +389,9 @@ pub fn open(win: &Window, id: &str, presenter: bool) {
         let buttons = gtk::Box::builder().spacing(10).homogeneous(true).build();
         for (label, what) in [(t("Left"), "singleclick"), (t("Middle"), "middleclick"), (t("Right"), "rightclick")] {
             let b = gtk::Button::builder().label(label).css_classes(["key", "mouse-button"]).build();
+            if let Some(l) = b.child().and_downcast::<gtk::Label>() {
+                widgets::small_word(&l);
+            }
             let (w, i) = (win.clone(), id.to_string());
             b.connect_clicked(move |_| send(&w, &i, json!({ what: true })));
             buttons.append(&b);

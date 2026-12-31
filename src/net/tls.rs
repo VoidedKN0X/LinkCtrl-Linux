@@ -61,7 +61,8 @@ impl Identity {
 
 /// SHA-256 of a certificate as KDE Connect's "Encryption info" shows it (aa:bb:…).
 pub fn fingerprint(cert_der: &[u8]) -> String {
-    sha2::Sha256::digest(cert_der).iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":")
+    // (Compared by eye: in groups of four, so that a line never ends inside one.)
+    sha2::Sha256::digest(cert_der).chunks(4).map(|c| c.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":")).collect::<Vec<_>>().join(" ")
 }
 
 // ---------------------------------------------------------------- a little DER
@@ -303,6 +304,12 @@ pub fn server_name(device_id: &str) -> ServerName<'static> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_fingerprint_stands_in_groups() {
+        // (SHA-256 of nothing.)
+        assert_eq!(fingerprint(b""), "e3:b0:c4:42 98:fc:1c:14 9a:fb:f4:c8 99:6f:b9:24 27:ae:41:e4 64:9b:93:4c a4:95:99:1b 78:52:b8:55");
+    }
 
     #[test]
     fn identity_and_der() {

@@ -86,6 +86,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.28" date="2026-12-31">
+      <description>
+        <p>The touchpad speed stays as you set it. Opening the page for the touchpad speed was enough to set it back to 0.25×, the slowest. If your touchpad became slow for no reason, that was it: set the speed again under Settings, Touchpad speed. A speed can also be typed with a comma now.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LinkCtrl-Linux/releases/tag/v1.0.28</url>
+    </release>
     <release version="1.0.27" date="2026-12-31">
       <description>
         <p>Since version 1.0.23, the SHA-256 fingerprints under "Encryption" on a device's page and on the "You" page were shrunk to fit. They now have the same size as the text around them and stand in groups of four, so you can compare them with the other device again.</p>

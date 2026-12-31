@@ -4,6 +4,16 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.28 (2026-12-31)
+
+**Fixed:** **The touchpad speed stays as you set it.** Opening the page for the touchpad speed was enough to set it back to 0.25×, the slowest. If your touchpad became slow for no reason, that was it: set the speed again under Settings, Touchpad speed. A speed can also be typed with a comma now.
+
+- Adding a device by its address waits for a whole address (four numbers, like 10.0.0.5); anything else is marked in red. Before, the window closed and what you had typed was gone.
+- Adding a command waits until both the name and the command are filled in. Before, a half filled one was dropped without a word.
+- Closing the window to save a file no longer ends the app now and then (a fault in GTK's file window).
+
+Tested on a PC with the phone's system: speeds from 0.25× to 4× set, the page opened and left, the value and the settings file the same as before; every switch turned, the app ended and opened again, all kept; paired with a second LinkCtrl, text and a file sent, the file arrived. On a Fairphone 6: the update from 1.0.27 with a PIN, a wrong and the right PIN, the touchpad speed page, and locking again.
+
 ## v1.0.27 (2026-12-31)
 
 **Pairing: the key now stands directly under the title.** At large text it was below the explanation, out of sight, while "Accept" was already in reach. It has been like that since the first version. The key is now in sight as soon as the question opens, also with a long device name and with the phone on its side, and the same goes for pairing that you start on this phone. Always compare the key on both screens before you accept.

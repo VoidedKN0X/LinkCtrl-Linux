@@ -256,6 +256,16 @@ pub fn local_commands(win: &Window) {
             d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
             d.set_response_appearance("add", adw::ResponseAppearance::Suggested);
             d.set_default_response(Some("add"));
+            // Both are needed: Add waits for them.
+            d.set_response_enabled("add", false);
+            for e in [&name, &cmd] {
+                let (d, name, cmd) = (d.downgrade(), name.downgrade(), cmd.downgrade());
+                e.connect_changed(move |_| {
+                    if let (Some(d), Some(n), Some(c)) = (d.upgrade(), name.upgrade(), cmd.upgrade()) {
+                        d.set_response_enabled("add", !n.text().trim().is_empty() && !c.text().trim().is_empty());
+                    }
+                });
+            }
             let w2 = w.clone();
             d.connect_response(None, move |_, r| {
                 let (n, c) = (name.text().trim().to_string(), cmd.text().trim().to_string());
@@ -437,11 +447,15 @@ fn touchpad_settings(win: &Window) {
     g.set_margin_top(8);
     let speed = adw::SpinRow::with_range(0.25, 4.0, 0.25);
     speed.set_title(t("Pointer speed"));
+    // The step alone gives one decimal, and a text with two was then refused: the field was empty and the speed the lowest.
+    speed.set_digits(2);
+    speed.set_numeric(false); // (takes no comma)
     speed.connect_output(|s| {
         s.set_text(&crate::i18n::two_decimals(s.value()));
         true
     });
-    speed.connect_input(|s| Some(s.text().trim().replace(',', ".").parse().map_err(|_| ())));
+    // A text that is no number leaves the speed as it is.
+    speed.connect_input(|s| Some(Ok(s.text().trim().replace(',', ".").parse::<f64>().ok().filter(|v| v.is_finite()).unwrap_or_else(|| s.value()))));
     speed.set_value(p.touchpad_speed);
     speed.connect_value_notify(|s| {
         let v = s.value();

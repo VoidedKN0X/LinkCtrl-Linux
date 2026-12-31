@@ -79,6 +79,17 @@ pub fn add_by_address(win: &Window) {
     d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.set_response_appearance("add", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("add"));
+    // Only a whole IPv4 address can be added; anything else is marked.
+    d.set_response_enabled("add", false);
+    let d2 = d.downgrade();
+    entry.connect_changed(move |e| {
+        let text = e.text();
+        let ok = text.trim().parse::<std::net::Ipv4Addr>().is_ok();
+        if ok || text.trim().is_empty() { e.remove_css_class("error") } else { e.add_css_class("error") }
+        if let Some(d) = d2.upgrade() {
+            d.set_response_enabled("add", ok);
+        }
+    });
     let w = win.clone();
     let e2 = entry.clone();
     d.connect_response(None, move |_, r| {

@@ -4,6 +4,16 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.27 (2026-12-31)
+
+**Pairing: the key now stands directly under the title.** At large text it was below the explanation, out of sight, while "Accept" was already in reach. It has been like that since the first version. The key is now in sight as soon as the question opens, also with a long device name and with the phone on its side, and the same goes for pairing that you start on this phone. Always compare the key on both screens before you accept.
+
+**Fixed: the certificate fingerprints were in tiny letters.** Since version 1.0.23, the SHA-256 fingerprints under "Encryption" on a device's page and on the "You" page were shrunk to fit. They now have the same size as the text around them and stand in groups of four, so you can compare them with the other device again.
+
+**Large text:** words on the buttons of a device's page and the Remote page no longer break in the middle ("Volum-e"), and longer labels are no longer cut off with "…". The Devices page and the touchpad no longer reach past the right edge of a narrow screen. After turning the phone on its side and back, the Remote and Settings pages fit again too.
+
+Checked on a PC with the phone's system and made-up devices: the pairing question in English, Dutch, German and French on a screen of 360 points at normal text and at 1.3 and 2 times the size, also with a long name, on its side, and turned while it was open; the Devices page, a device's page, the "You" page, the Remote page and the touchpad. One word is still too long at 2 times: the German "Zwischenablage" breaks with a hyphen on its button. On a Fairphone 6: updated from the last version with an app PIN, a wrong and the right PIN, five starts, pairing with a made-up computer. Not tried: a real second device, a real finger on the screen.
+
 ## v1.0.26 (2026-12-31)
 
 "Forgot PIN?" now erases only once your phone's keyring is open. The keyring can ask for its password first, and that question can stay up for two minutes; before, your paired devices and settings were already deleted while it waited (found by reading). Close the question, leave it unanswered or answer the phone's own question with no, and nothing is touched: the page says the lock is still on. Checked on a Fairphone 6 with made-up data and a test build of the same code: updated from 1.0.25 with a PIN, a wrong PIN refused, the right one opens, five locked starts in a row, and "Forgot PIN?" to its end. On a PC with the phone's system: every file compared before and after for each of those answers, and the pages in German and French on a window 360 px wide.

@@ -1,4 +1,5 @@
 {
+"A number from {lowest} to {highest}": "Un nombre de {lowest} à {highest}",
 "This phone's keyring isn't answering, so it can't be read now": "Le trousseau de clés de ce téléphone ne répond pas, elle ne peut donc pas être lue pour le moment",
 "This phone's keyring isn't answering, so LinkCtrl can't show your devices who it is. Your paired devices are safe; it goes on by itself when the keyring answers.": "Le trousseau de clés de ce téléphone ne répond pas, LinkCtrl ne peut donc pas s'identifier auprès de vos appareils. Vos appareils associés sont conservés ; tout reprend dès que le trousseau répond.",
 "This phone's keyring didn't answer, so the lock is still on. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le verrouillage est donc toujours actif. Réessayez.",

@@ -10,6 +10,7 @@ use crate::data::{backup, integration, lock, prefs};
 use crate::i18n::{f, t};
 use crate::plugins;
 use crate::ui::lock as lock_ui;
+use crate::ui::number;
 use crate::ui::widgets::{self, choice_row, entry_row, group, nav_row, row, switch_row};
 use crate::ui::window::{Changed, Window};
 
@@ -449,18 +450,28 @@ fn touchpad_settings(win: &Window) {
     speed.set_title(t("Pointer speed"));
     // The step alone gives one decimal, and a text with two was then refused: the field was empty and the speed the lowest.
     speed.set_digits(2);
-    speed.set_numeric(false); // (takes no comma)
-    speed.connect_output(|s| {
-        s.set_text(&crate::i18n::two_decimals(s.value()));
-        true
-    });
-    // A text that is no number leaves the speed as it is.
-    speed.connect_input(|s| Some(Ok(s.text().trim().replace(',', ".").parse::<f64>().ok().filter(|v| v.is_finite()).unwrap_or_else(|| s.value()))));
+    let number = number::guard_as(&speed, |t| t.trim().replace(',', ".").parse::<f64>().ok(), crate::i18n::two_decimals);
+    if let Some(field) = speed.delegate().and_downcast::<gtk::SpinButton>() {
+        crate::ui::passing::by(&field);
+    }
     speed.set_value(p.touchpad_speed);
     speed.connect_value_notify(|s| {
         let v = s.value();
         prefs::update(|p| p.touchpad_speed = v);
     });
+    {
+        let (n, s) = (number.clone(), speed.downgrade());
+        number.on_change(move || {
+            if let Some(s) = s.upgrade() {
+                // (GTK takes a typed number over only when the cursor leaves the field: closing the app before that lost it.)
+                let v = n.number().unwrap_or(s.value());
+                if prefs::load().touchpad_speed != v {
+                    prefs::update(|p| p.touchpad_speed = v);
+                }
+                s.set_subtitle(&if n.number().is_some() { String::new() } else { f("A number from {lowest} to {highest}", &[("lowest", &crate::i18n::two_decimals(0.25)), ("highest", &crate::i18n::two_decimals(4.0))]) });
+            }
+        });
+    }
     g.add(&speed);
     g.add(&switch_row(t("Reverse scrolling"), Some(t("Content follows your fingers, as on a phone")), Some("view-sort-descending-symbolic"), p.touchpad_scroll_reverse, |on| {
         prefs::update(|p| p.touchpad_scroll_reverse = on);

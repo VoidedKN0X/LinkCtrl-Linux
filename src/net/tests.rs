@@ -13,8 +13,16 @@ use super::*;
 
 type Rx = async_channel::Receiver<Event>;
 
+/// A port nobody else here gets: each call goes on, and below 32768 the system gives none away by itself. (A port it had
+/// picked was sometimes taken by another test before the engine listened on it.)
 fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+    static NEXT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(21000);
+    loop {
+        let port = NEXT.fetch_add(10, std::sync::atomic::Ordering::Relaxed);
+        if std::net::TcpListener::bind(("127.0.0.1", port)).is_ok() {
+            return port;
+        }
+    }
 }
 
 fn engine(name: &str, trusted: HashMap<String, Vec<u8>>) -> (Arc<Engine>, Rx, tempdir::Dir) {

@@ -16,9 +16,12 @@ pub mod home;
 pub mod cover;
 pub mod calm;
 pub mod inview;
+pub mod passing;
 pub mod room;
+pub mod slider;
 pub mod lock;
 pub mod remote;
+pub mod number;
 pub mod settings;
 #[cfg(feature = "testhooks")]
 pub mod testhooks;

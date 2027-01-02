@@ -159,3 +159,4 @@ button.key.mouse-button { min-height: 48px; font-size: 10.5pt; }
 toastoverlay.above-bar > toast { margin-bottom: 76px; }
 /* A message of many lines keeps its words inside: as round as on one line, not a circle at its ends. */
 toastoverlay > toast { border-radius: 26px; }
+row.wrong { color: var(--error-color); box-shadow: inset 0 0 0 2px var(--error-color); }

@@ -5,7 +5,7 @@ use adw::prelude::*;
 
 use crate::i18n::{f, t};
 use crate::plugins::{runcommand, volume};
-use crate::ui::widgets;
+use crate::ui::{slider, widgets};
 use crate::ui::window::{Changed, Window};
 
 pub fn commands(win: &Window, id: &str) {
@@ -65,6 +65,8 @@ pub fn commands(win: &Window, id: &str) {
 struct SinkRow {
     name: String,
     scale: gtk::Scale,
+    /// A finger is on the slider.
+    down: std::rc::Rc<std::cell::Cell<bool>>,
     mute: gtk::ToggleButton,
     check: gtk::CheckButton,
 }
@@ -87,7 +89,7 @@ pub fn volume(win: &Window, id: &str) {
             let sinks = w.i().sinks.borrow().get(&i).cloned().unwrap_or_default();
             let same = rows.borrow().iter().map(|r| r.name.clone()).collect::<Vec<_>>() == sinks.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
             if same && !sinks.is_empty() {
-                if gtk::glib::monotonic_time() - touched.get() < 800_000 {
+                if gtk::glib::monotonic_time() - touched.get() < 800_000 || rows.borrow().iter().any(|r| r.down.get()) {
                     return;
                 }
                 updating.set(true);
@@ -145,17 +147,16 @@ pub fn volume(win: &Window, id: &str) {
                 let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, s.max.max(1) as f64, (s.max.max(100) / 100) as f64);
                 scale.set_value(s.volume as f64);
                 scale.set_draw_value(false);
-                {
+                let down = {
                     let (w2, i2, n, touched) = (w.clone(), i.clone(), s.name.clone(), touched.clone());
-                    scale.connect_change_value(move |_, _, v| {
+                    slider::sends(&scale, move |v| {
                         touched.set(gtk::glib::monotonic_time());
                         volume::set_volume(&w2, &i2, &n, v as i64);
-                        gtk::glib::Propagation::Proceed
-                    });
-                }
+                    })
+                };
                 card.append(&scale);
                 holder.append(&card);
-                rows.borrow_mut().push(SinkRow { name: s.name.clone(), scale, mute, check });
+                rows.borrow_mut().push(SinkRow { name: s.name.clone(), scale, down, mute, check });
             }
         }
     };

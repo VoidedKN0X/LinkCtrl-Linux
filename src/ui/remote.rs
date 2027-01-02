@@ -11,6 +11,7 @@ use gtk::{gdk, glib};
 
 use crate::i18n::t;
 use crate::plugins::{self, mpris};
+use crate::ui::slider;
 use crate::ui::widgets::{self, section};
 use crate::ui::window::{Changed, Window};
 
@@ -49,6 +50,8 @@ struct Media {
     empty: gtk::Label,
     body: gtk::Box,
     updating: std::cell::Cell<bool>,
+    /// Whether a finger is on the place in the song, and on the volume: they don't move by themselves then.
+    fingers: RefCell<Vec<Rc<std::cell::Cell<bool>>>>,
     art_url: RefCell<String>,
 }
 
@@ -96,7 +99,7 @@ fn media_card(win: &Window) -> Rc<Media> {
     vol.append(&gtk::Image::from_icon_name("audio-volume-high-symbolic"));
     body.append(&vol);
     root.append(&body);
-    let m = Rc::new(Media { root, player, players: RefCell::new(vec![]), art, art_fallback, title, artist, pos, pos_label, len_label, play, prev, next, volume, empty, body, updating: std::cell::Cell::new(false), art_url: RefCell::new(String::new()) });
+    let m = Rc::new(Media { root, player, players: RefCell::new(vec![]), art, art_fallback, title, artist, pos, pos_label, len_label, play, prev, next, volume, empty, body, updating: std::cell::Cell::new(false), fingers: RefCell::default(), art_url: RefCell::new(String::new()) });
     let with_target = |win: &Window, f: Box<dyn Fn(&Window, &str)>| {
         let w = win.clone();
         move || {
@@ -112,25 +115,22 @@ fn media_card(win: &Window) -> Rc<Media> {
     let go = with_target(win, Box::new(|w, id| mpris::action(w, id, "Next")));
     m.next.connect_clicked(move |_| go());
     {
-        let (w, m2) = (win.clone(), m.clone());
-        m.pos.connect_change_value(move |_, _, v| {
-            if !m2.updating.get() {
-                if let Some(id) = target(&w) {
-                    mpris::set_position(&w, &id, v as i64);
-                }
+        let w = win.clone();
+        let down = slider::sends(&m.pos, move |v| {
+            if let Some(id) = target(&w) {
+                mpris::set_position(&w, &id, v as i64);
             }
-            glib::Propagation::Proceed
         });
+        m.fingers.borrow_mut().push(down);
     }
     {
-        let (w, m2) = (win.clone(), m.clone());
-        m.volume.connect_value_changed(move |s| {
-            if !m2.updating.get() {
-                if let Some(id) = target(&w) {
-                    mpris::set_volume(&w, &id, s.value() as i64);
-                }
+        let w = win.clone();
+        let down = slider::sends(&m.volume, move |v| {
+            if let Some(id) = target(&w) {
+                mpris::set_volume(&w, &id, v as i64);
             }
         });
+        m.fingers.borrow_mut().push(down);
     }
     {
         let (w, m2) = (win.clone(), m.clone());
@@ -173,12 +173,17 @@ fn update_media(win: &Window, m: &Media) {
         m.next.set_sensitive(p.can_next);
         m.play.set_sensitive(p.can_play || p.can_pause);
         let len = p.length.max(1) as f64;
-        m.pos.set_range(0.0, len);
-        m.pos.set_value(p.position_now() as f64);
+        let held = m.fingers.borrow().iter().any(|f| f.get());
+        if !held {
+            m.pos.set_range(0.0, len);
+            m.pos.set_value(p.position_now() as f64);
+        }
         m.pos.set_sensitive(p.can_seek && p.length > 0);
         m.pos_label.set_label(&mmss(p.position_now()));
         m.len_label.set_label(&if p.length > 0 { mmss(p.length) } else { String::new() });
-        m.volume.set_value(p.volume as f64);
+        if !held {
+            m.volume.set_value(p.volume as f64);
+        }
         if *m.art_url.borrow() != p.art_url || (p.art.is_some() && m.art.paintable().is_none()) {
             m.art_url.replace(p.art_url.clone());
             let tex = p.art.as_ref().filter(|b| crate::picsize::sent_opens(b)).and_then(|b| gdk::Texture::from_bytes(b).ok());

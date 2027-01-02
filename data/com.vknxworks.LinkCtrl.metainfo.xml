@@ -86,6 +86,15 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.29" date="2027-01-02">
+      <description>
+        <p>The touchpad's pointer speed can be typed in full. A number outside 0.25 to 4 turns red and isn't taken, with a line that says what is possible; before, it silently became the nearest one.</p>
+        <p>Scrolling with a finger that began on a slider or on the pointer speed no longer changes it on the way: the computer's volume, the place in a song, the volume of its player, the speed. The computer hears of it only when your finger moves sideways or is lifted; before, a finger that scrolled past set it for a moment.</p>
+        <p>Tapping the pointer speed opens the on-screen keyboard, and a typed speed is kept when you close the app right after typing.</p>
+        <p>With the phone on its side and the keyboard open, a long title takes one line instead of two, and the field you type in stays in sight in a few more cases.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/LinkCtrl-Linux/releases/tag/v1.0.29</url>
+    </release>
     <release version="1.0.28" date="2026-12-31">
       <description>
         <p>The touchpad speed stays as you set it. Opening the page for the touchpad speed was enough to set it back to 0.25×, the slowest. If your touchpad became slow for no reason, that was it: set the speed again under Settings, Touchpad speed. A speed can also be typed with a comma now.</p>

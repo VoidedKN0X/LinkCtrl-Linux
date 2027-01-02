@@ -4,6 +4,18 @@ What changed in each release of LinkCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.LinkCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.29 (2027-01-02)
+
+**Fixed:** the touchpad's pointer speed can be typed in full. A number outside 0.25 to 4 turns red and isn't taken, with a line that says what is possible; before, it silently became the nearest one.
+
+**Fixed:** scrolling with a finger that began on a slider or on the pointer speed no longer changes it on the way: the computer's volume, the place in a song, the volume of its player, the speed. The computer hears of it only when your finger moves sideways or is lifted; before, a finger that scrolled past set it for a moment.
+
+**Fixed:** tapping the pointer speed opens the on-screen keyboard, and a typed speed is kept when you close the app right after typing.
+
+**Improved:** With the phone on its side and the keyboard open, a long title takes one line instead of two, and the field you type in stays in sight in a few more cases.
+
+**Under the hood:** the libraries for the connection to the keyring are up to date. A file that is being saved for the first time at the very moment it is read is no longer taken for a damaged one.
+
 ## v1.0.28 (2026-12-31)
 
 **Fixed:** **The touchpad speed stays as you set it.** Opening the page for the touchpad speed was enough to set it back to 0.25×, the slowest. If your touchpad became slow for no reason, that was it: set the speed again under Settings, Touchpad speed. A speed can also be typed with a comma now.
